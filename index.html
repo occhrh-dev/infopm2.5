@@ -835,6 +835,196 @@
             text-transform: uppercase;
         }
 
+        /* Air4Thai Live Viewer Modal (On-demand, never auto-fills) */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 400;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .a4t-modal {
+            width: 100%;
+            max-width: 920px;
+            height: 86vh;
+            background: #ffffff;
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        .a4t-tabs {
+            display: flex;
+            gap: 4px;
+            background: #e2e8f0;
+            padding: 3px;
+            border-radius: 8px;
+        }
+
+        .a4t-tab-btn {
+            font-family: 'Sarabun', sans-serif;
+            border: none;
+            background: transparent;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .a4t-tab-btn.active {
+            background: #ffffff;
+            color: #1d4ed8;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .a4t-iframe-wrap {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            background: #f8fafc;
+            display: flex;
+        }
+
+        .a4t-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #fff;
+        }
+
+        .a4t-head {
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .a4t-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .a4t-sub {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .a4t-controls {
+            padding: 10px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .a4t-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 16px;
+            background: #f8fafc;
+        }
+
+        .a4t-station-row {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .a4t-station-row.highlight {
+            border-color: #93c5fd;
+            background: #f8fbff;
+        }
+
+        .a4t-st-info {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .a4t-st-name {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .a4t-st-area {
+            font-size: 12.5px;
+            color: #475569;
+        }
+
+        .a4t-st-time {
+            font-size: 11.5px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .a4t-st-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+        }
+
+        .a4t-pm-pill {
+            font-size: 15px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .a4t-apply-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            justify-content: flex-end;
+        }
+
+        .a4t-foot {
+            padding: 9px 16px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .a4t-status {
+            text-align: center;
+            padding: 28px 16px;
+            color: #475569;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
         /* =================================================================
            2. REPORT CANVAS (The Exported Infographic)
         ================================================================= */
@@ -1679,7 +1869,10 @@
                     <div class="section-card">
                         <div class="section-title">
                             <span>📡 สถานีตรวจวัด PM2.5</span>
-                            <button type="button" class="btn btn-sm btn-primary" onclick="addStation()">+ เพิ่มสถานี</button>
+                            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                                <button type="button" class="btn btn-sm" id="btnOpenAir4Thai" onclick="openAir4ThaiModal()" title="เปิดดูค่า PM2.5 ล่าสุดจาก Air4Thai โดยไม่เปลี่ยนค่าอัตโนมัติ">🌐 ดูค่า Air4Thai</button>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="addStation()">+ เพิ่มสถานี</button>
+                            </div>
                         </div>
                         <div id="stationsEditorList"></div>
                     </div>
@@ -2134,6 +2327,51 @@
     </div>
 
     <div class="toast" id="toast"></div>
+
+    <!-- AIR4THAI LIVE VIEWER MODAL (On-demand only, never auto-fills) -->
+    <div class="modal-backdrop" id="air4thaiModal" onclick="if (event.target === this) closeAir4ThaiModal()">
+        <div class="a4t-modal">
+            <div class="a4t-head">
+                <div>
+                    <div class="a4t-title">🌐 ดูค่า PM2.5 จริงจาก Air4Thai (กรมควบคุมมลพิษ)</div>
+                    <div class="a4t-sub">ดูค่าสดได้ทันทีโดยไม่ต้องสลับหน้า — ระบบจะไม่เปลี่ยนค่าในรายงานอัตโนมัติ</div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <div class="a4t-tabs">
+                        <button type="button" class="a4t-tab-btn active" id="a4tTabWeb" onclick="switchAir4ThaiTab('web')">🗺️ เว็บ Air4Thai (สด)</button>
+                        <button type="button" class="a4t-tab-btn" id="a4tTabList" onclick="switchAir4ThaiTab('list')">📋 รายการด่วน</button>
+                    </div>
+                    <button type="button" class="btn btn-sm" id="btnRefreshAir4Thai" onclick="refreshAir4ThaiView()">🔄 รีเฟรช</button>
+                    <button type="button" class="btn btn-sm" onclick="closeAir4ThaiModal()">✕ ปิด</button>
+                </div>
+            </div>
+
+            <!-- Tab 1: Official Air4Thai Web Embed (Zero CORS, 100% reliable) -->
+            <div class="a4t-iframe-wrap" id="a4tPaneWeb">
+                <iframe id="a4tIframe" class="a4t-iframe" title="Air4Thai Official Live Data"></iframe>
+            </div>
+
+            <!-- Tab 2: Quick Filterable Station List (JSON API) -->
+            <div id="a4tPaneList" style="display:none; flex:1; flex-direction:column; min-height:0;">
+                <div class="a4t-controls">
+                    <input type="text" id="a4tSearchInput" value="ระยอง" placeholder="พิมพ์ค้นหาสถานี, ตำบล, อำเภอ หรือจังหวัด..." oninput="renderAir4ThaiList()">
+                    <div class="chip-row" style="margin-top:0;">
+                        <button type="button" class="chip" onclick="setAir4ThaiFilter('ห้วยโป่ง|เนินพระ|มาบตาพุด')">🏥 ห้วยโป่ง / เนินพระ / มาบตาพุด</button>
+                        <button type="button" class="chip" onclick="setAir4ThaiFilter('ระยอง')">📍 จ.ระยอง ทั้งหมด</button>
+                        <button type="button" class="chip" onclick="setAir4ThaiFilter('')">🇹🇭 ทุกจังหวัดทั่วประเทศ</button>
+                    </div>
+                </div>
+                <div class="a4t-body" id="a4tListBody">
+                    <div class="a4t-status">กด "🔄 รีเฟรช" เพื่อโหลดรายการด่วน</div>
+                </div>
+            </div>
+
+            <div class="a4t-foot">
+                <span id="a4tMetaStatus">ข้อมูลสดจาก Air4Thai กรมควบคุมมลพิษ (เปิดดูเมื่อกดปุ่มเท่านั้น)</span>
+                <a href="https://air4thai.pcd.go.th/webV3/#/Home" target="_blank" rel="noopener" style="color:#2563eb; font-weight:700; text-decoration:none;">เปิดเว็บ Air4Thai แท็บใหม่ ↗</a>
+            </div>
+        </div>
+    </div>
 
     <!-- BUILT-IN IN-PAGE COLOR PICKER POPOVER -->
     <div class="color-popover" id="colorPickerPopover">
@@ -3987,6 +4225,183 @@
             const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
             const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
             return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+        }
+
+        // --- AIR4THAI ON-DEMAND LIVE VIEWER ---
+        const AIR4THAI_API_URL = 'https://air4thai.pcd.go.th/services/getNewAQI_JSON.php';
+        const AIR4THAI_WEB_URL = 'https://air4thai.pcd.go.th/webV3/#/Home';
+        let air4thaiCache = null;
+        let air4thaiLoadedAt = null;
+        let air4thaiActiveTab = 'web';
+
+        function openAir4ThaiModal() {
+            document.getElementById('air4thaiModal').classList.add('open');
+            const iframe = document.getElementById('a4tIframe');
+            if (!iframe.src) {
+                iframe.src = AIR4THAI_WEB_URL;
+            }
+            if (air4thaiActiveTab === 'list' && !air4thaiCache) {
+                fetchAir4ThaiData(false);
+            }
+        }
+
+        function switchAir4ThaiTab(tab) {
+            air4thaiActiveTab = tab;
+            document.getElementById('a4tTabWeb').classList.toggle('active', tab === 'web');
+            document.getElementById('a4tTabList').classList.toggle('active', tab === 'list');
+            document.getElementById('a4tPaneWeb').style.display = tab === 'web' ? 'flex' : 'none';
+            document.getElementById('a4tPaneList').style.display = tab === 'list' ? 'flex' : 'none';
+            if (tab === 'web') {
+                const iframe = document.getElementById('a4tIframe');
+                if (!iframe.src) iframe.src = AIR4THAI_WEB_URL;
+            } else if (!air4thaiCache) {
+                fetchAir4ThaiData(false);
+            } else {
+                renderAir4ThaiList();
+            }
+        }
+
+        function refreshAir4ThaiView() {
+            if (air4thaiActiveTab === 'web') {
+                const iframe = document.getElementById('a4tIframe');
+                iframe.src = AIR4THAI_WEB_URL + '?t=' + Date.now();
+                showToast('กำลังรีเฟรชหน้าเว็บ Air4Thai...');
+            } else {
+                fetchAir4ThaiData(true);
+            }
+        }
+
+        function closeAir4ThaiModal() {
+            document.getElementById('air4thaiModal').classList.remove('open');
+        }
+
+        function setAir4ThaiFilter(query) {
+            document.getElementById('a4tSearchInput').value = query;
+            renderAir4ThaiList();
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 8000) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { signal: ctrl.signal });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return await res.json();
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
+        async function fetchAir4ThaiData(forceRefresh) {
+            const bodyEl = document.getElementById('a4tListBody');
+            const metaEl = document.getElementById('a4tMetaStatus');
+            const btnRef = document.getElementById('btnRefreshAir4Thai');
+
+            if (btnRef) btnRef.disabled = true;
+            bodyEl.innerHTML = `<div class="a4t-status">⏳ กำลังดึงข้อมูลสดจาก Air4Thai...</div>`;
+
+            const endpoints = [
+                AIR4THAI_API_URL,
+                'https://corsproxy.io/?url=' + encodeURIComponent(AIR4THAI_API_URL),
+                'https://api.allorigins.win/raw?url=' + encodeURIComponent(AIR4THAI_API_URL)
+            ];
+
+            let data = null;
+            let lastErr = null;
+            for (const url of endpoints) {
+                try {
+                    const json = await fetchWithTimeout(url, 8500);
+                    if (json && Array.isArray(json.stations)) {
+                        data = json.stations;
+                        break;
+                    }
+                } catch (err) {
+                    lastErr = err;
+                }
+            }
+
+            if (btnRef) btnRef.disabled = false;
+
+            if (!data) {
+                bodyEl.innerHTML = `
+                    <div class="a4t-status">
+                        ⚠️ ไม่สามารถเชื่อมต่อข้อมูลสดจาก Air4Thai ได้ในขณะนี้<br>
+                        <span style="font-size:12.5px; color:#64748b; font-weight:400;">(อาจเกิดจากเซิร์ฟเวอร์ Air4Thai ช้า หรือถูกจำกัดเครือข่าย)</span><br><br>
+                        <button type="button" class="btn btn-sm btn-primary" onclick="fetchAir4ThaiData(true)">🔄 ลองใหม่อีกครั้ง</button>
+                        <a href="https://air4thai.pcd.go.th/webV3/#/Home" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none; margin-left:6px;">เปิดเว็บ Air4Thai ↗</a>
+                    </div>
+                `;
+                metaEl.textContent = 'เชื่อมต่อไม่สำเร็จ';
+                return;
+            }
+
+            air4thaiCache = data;
+            air4thaiLoadedAt = new Date();
+            const hh = String(air4thaiLoadedAt.getHours()).padStart(2, '0');
+            const mm = String(air4thaiLoadedAt.getMinutes()).padStart(2, '0');
+            metaEl.textContent = `โหลดข้อมูลสำเร็จ ${data.length} สถานี (เมื่อ ${hh}:${mm} น.)`;
+            renderAir4ThaiList();
+        }
+
+        function renderAir4ThaiList() {
+            const bodyEl = document.getElementById('a4tListBody');
+            if (!air4thaiCache) return;
+
+            const rawQ = (document.getElementById('a4tSearchInput')?.value || '').trim().toLowerCase();
+            const terms = rawQ ? rawQ.split('|').map(t => t.trim()).filter(Boolean) : [];
+
+            const filtered = air4thaiCache.filter(st => {
+                if (terms.length === 0) return true;
+                const hay = `${st.stationID || ''} ${st.nameTH || ''} ${st.areaTH || ''}`.toLowerCase();
+                return terms.some(t => hay.includes(t));
+            });
+
+            if (filtered.length === 0) {
+                bodyEl.innerHTML = `<div class="a4t-status">ไม่พบสถานีที่ตรงกับ "${escapeHtml(rawQ)}"</div>`;
+                return;
+            }
+
+            const shown = filtered.slice(0, 60);
+            bodyEl.innerHTML = shown.map(st => {
+                const pmRaw = st.AQILast?.PM25?.value;
+                const pmNum = parseFloat(pmRaw);
+                const hasPM = pmRaw !== undefined && pmRaw !== '' && !isNaN(pmNum) && pmNum >= 0;
+                const lvl = hasPM ? getPMLevel(pmNum) : { text: 'ไม่มีข้อมูล', color: '#475569', bgColor: '#e2e8f0' };
+                const dt = st.AQILast?.date ? `${st.AQILast.date} เวลา ${st.AQILast.time || '--:--'} น.` : '';
+                const isRayongTarget = /ห้วยโป่ง|เนินพระ|มาบตาพุด/.test(`${st.nameTH || ''} ${st.areaTH || ''}`);
+
+                const applyBtns = hasPM
+                    ? state.stations.map((s, idx) =>
+                        `<button type="button" class="btn btn-sm" style="padding:2px 7px; font-size:11.5px;" onclick="applyAir4ThaiValue(${idx}, '${pmNum}', '${escapeAttr(st.AQILast?.date || '')}', '${escapeAttr(st.AQILast?.time || '')}')" title="คัดลอกค่า ${pmNum} ใส่สถานีที่ ${idx + 1}">ใส่สถานี ${idx + 1}</button>`
+                    ).join('')
+                    : '';
+
+                return `
+                    <div class="a4t-station-row ${isRayongTarget ? 'highlight' : ''}">
+                        <div class="a4t-st-info">
+                            <div class="a4t-st-name">${escapeHtml(st.nameTH || st.stationID)} <span style="font-size:11.5px; color:#64748b; font-weight:600;">(${escapeHtml(st.stationID || '')})</span></div>
+                            <div class="a4t-st-area">${escapeHtml(st.areaTH || '')}</div>
+                            ${dt ? `<div class="a4t-st-time">อัปเดตล่าสุด: ${escapeHtml(dt)}</div>` : ''}
+                        </div>
+                        <div class="a4t-st-right">
+                            <div class="a4t-pm-pill" style="color:${lvl.color}; background:${lvl.bgColor};">
+                                ${hasPM ? `PM2.5: ${pmNum} µg/m³ • ${lvl.text}` : 'ไม่มีข้อมูล PM2.5'}
+                            </div>
+                            ${applyBtns ? `<div class="a4t-apply-btns">${applyBtns}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('') + (filtered.length > 60 ? `<div style="text-align:center; font-size:12px; color:#64748b; padding:8px;">แสดง 60 จาก ${filtered.length} สถานี — พิมพ์ค้นหาเพื่อกรองให้แคบลง</div>` : '');
+        }
+
+        function applyAir4ThaiValue(stationIndex, pmValue, apiDate, apiTime) {
+            if (!state.stations[stationIndex]) return;
+            state.stations[stationIndex].pm = String(pmValue);
+            state.stations[stationIndex].enabled = true;
+            saveState();
+            renderStationsEditor();
+            renderReport();
+            showToast(`คัดลอกค่า ${pmValue} µg/m³ ใส่สถานีที่ ${stationIndex + 1} แล้ว`);
         }
 
         // --- INIT ---
