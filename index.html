@@ -2599,6 +2599,117 @@
             renderReport();
         }
 
+        // =================================================================
+        // AUTOMATIC TRANSPARENT-MARGIN TRIMMER (Canvas)
+        // =================================================================
+        const trimmedImageCache = new Map();
+
+        function autoTrimImageSrc(src) {
+            return new Promise((resolve) => {
+                if (!src) return resolve({ src, ratio: 1 });
+                if (trimmedImageCache.has(src)) return resolve(trimmedImageCache.get(src));
+
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    const w = img.naturalWidth;
+                    const h = img.naturalHeight;
+                    if (!w || !h) return resolve({ src, ratio: 1 });
+
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                        ctx.drawImage(img, 0, 0);
+                        const data = ctx.getImageData(0, 0, w, h).data;
+
+                        let minX = w, minY = h, maxX = -1, maxY = -1;
+                        for (let y = 0; y < h; y++) {
+                            const row = y * w * 4;
+                            for (let x = 0; x < w; x++) {
+                                if (data[row + x * 4 + 3] > 12) {
+                                    if (x < minX) minX = x;
+                                    if (x > maxX) maxX = x;
+                                    if (y < minY) minY = y;
+                                    if (y > maxY) maxY = y;
+                                }
+                            }
+                        }
+
+                        if (maxX < minX || maxY < minY) {
+                            const res = { src, ratio: w / h };
+                            trimmedImageCache.set(src, res);
+                            return resolve(res);
+                        }
+
+                        // Keep a tiny 2px margin so anti-aliased edges stay crisp
+                        const pad = 2;
+                        minX = Math.max(0, minX - pad);
+                        minY = Math.max(0, minY - pad);
+                        maxX = Math.min(w - 1, maxX + pad);
+                        maxY = Math.min(h - 1, maxY + pad);
+
+                        const trimW = maxX - minX + 1;
+                        const trimH = maxY - minY + 1;
+
+                        // Only re-encode if we actually trimmed meaningful transparent margin (> 4px)
+                        if (w - trimW <= 4 && h - trimH <= 4) {
+                            const res = { src, ratio: w / h };
+                            trimmedImageCache.set(src, res);
+                            return resolve(res);
+                        }
+
+                        const out = document.createElement('canvas');
+                        out.width = trimW;
+                        out.height = trimH;
+                        out.getContext('2d').drawImage(canvas, minX, minY, trimW, trimH, 0, 0, trimW, trimH);
+                        const trimmedUrl = out.toDataURL('image/png');
+                        const res = { src: trimmedUrl, ratio: trimW / trimH };
+                        trimmedImageCache.set(src, res);
+                        trimmedImageCache.set(trimmedUrl, res);
+                        resolve(res);
+                    } catch {
+                        resolve({ src, ratio: w / h });
+                    }
+                };
+                img.onerror = () => resolve({ src, ratio: 1 });
+                img.src = src;
+            });
+        }
+
+        function setTrimmedImgElement(imgEl, rawSrc) {
+            if (!imgEl || !rawSrc) return;
+            if (imgEl.dataset.rawSrc === rawSrc) return;
+            imgEl.dataset.rawSrc = rawSrc;
+            if (trimmedImageCache.has(rawSrc)) {
+                imgEl.src = trimmedImageCache.get(rawSrc).src;
+                return;
+            }
+            imgEl.src = rawSrc;
+            autoTrimImageSrc(rawSrc).then(res => {
+                if (imgEl.dataset.rawSrc !== rawSrc) return;
+                if (res.src !== rawSrc) {
+                    imgEl.src = res.src;
+                    // If currently in freeform mode and this image's block is sized too wide/tall, fit its box snugly
+                    const blockEl = imgEl.closest('[data-block-id]');
+                    if (blockEl && state.layoutMode === 'freeform') {
+                        const id = blockEl.dataset.blockId;
+                        const box = state.freeformLayout?.[id];
+                        if (box && res.ratio) {
+                            const newW = Math.max(36, Math.round(box.height * res.ratio));
+                            if (Math.abs(newW - box.width) > 4 && newW < box.width) {
+                                box.left += Math.round((box.width - newW) / 2);
+                                box.width = newW;
+                                applyFreeformStyles();
+                            }
+                        }
+                    }
+                    updatePreviewZoom();
+                }
+            });
+        }
+
         // --- IMAGE UPLOAD & PRESETS ---
         function onImagePresetChange(stateKey, val) {
             if (val === 'custom') return;
@@ -2609,8 +2720,13 @@
             const file = event.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => {
-                state[stateKey] = e.target.result;
+            reader.onload = async (e) => {
+                let finalSrc = e.target.result;
+                if (stateKey !== 'customBgSrc') {
+                    const trimmed = await autoTrimImageSrc(finalSrc);
+                    finalSrc = trimmed.src;
+                }
+                state[stateKey] = finalSrc;
                 if (selectId) {
                     const sel = document.getElementById(selectId);
                     if (sel) sel.value = customSelectVal;
@@ -2618,7 +2734,7 @@
                 }
                 saveState();
                 renderReport();
-                showToast('อัปโหลดรูปภาพเรียบร้อยแล้ว');
+                showToast('อัปโหลดและตัดขอบว่างอัตโนมัติเรียบร้อยแล้ว');
             };
             reader.readAsDataURL(file);
             event.target.value = '';
@@ -2733,8 +2849,8 @@
             const logoRightEl = document.getElementById('rptLogoRight');
             logoLeftWrap.style.display = (state.showHeader && state.showLogoLeft) ? 'flex' : 'none';
             logoRightWrap.style.display = (state.showHeader && state.showLogoRight) ? 'flex' : 'none';
-            logoLeftEl.src = state.logoLeftSrc;
-            logoRightEl.src = state.logoRightSrc;
+            setTrimmedImgElement(logoLeftEl, state.logoLeftSrc);
+            setTrimmedImgElement(logoRightEl, state.logoRightSrc);
             document.getElementById('rptLogos').style.display = (state.showLogoLeft || state.showLogoRight) ? '' : 'none';
 
             const orgBoxEl = document.getElementById('rptOrgBox');
@@ -3015,21 +3131,27 @@
 
             files.forEach((file, i) => {
                 const reader = new FileReader();
-                reader.onload = (e) => {
+                reader.onload = async (e) => {
+                    const trimmed = await autoTrimImageSrc(e.target.result);
                     const id = 'img-' + Date.now() + '-' + i;
                     const blockId = 'custom-' + id;
                     const offset = (state.customItems.length % 6) * 24;
+                    const maxSide = 145;
+                    const ratio = trimmed.ratio || 1;
+                    const boxW = ratio >= 1 ? maxSide : Math.max(44, Math.round(maxSide * ratio));
+                    const boxH = ratio >= 1 ? Math.max(44, Math.round(maxSide / ratio)) : maxSide;
+
                     state.customItems.push({
                         id,
                         type: 'image',
                         label: file.name.replace(/\.[^.]+$/, '') || 'รูป/โลโก้เพิ่มเติม',
-                        src: e.target.result
+                        src: trimmed.src
                     });
                     state.freeformLayout[blockId] = {
                         left: 60 + offset,
                         top: 90 + offset,
-                        width: 130,
-                        height: 130,
+                        width: boxW,
+                        height: boxH,
                         zIndex: getNextZIndex()
                     };
                     lastBlockId = blockId;
@@ -3039,7 +3161,7 @@
                         renderCustomItemsEditor();
                         renderReport();
                         selectBlock(lastBlockId);
-                        showToast(`เพิ่มรูป/โลโก้ ${files.length} รายการแล้ว — ลากย้ายหรือดึงมุมปรับขนาดได้เลย!`);
+                        showToast(`เพิ่มรูป/โลโก้ ${files.length} รายการ (ตัดขอบว่างอัตโนมัติแล้ว)`);
                     }
                 };
                 reader.readAsDataURL(file);
@@ -3423,24 +3545,38 @@
                 box.top = dragState.orig.top + dy;
             } else if (dragState.type === 'resize') {
                 const dir = dragState.dir;
-                const minW = 60, minH = 32;
+                const minW = 40, minH = 28;
                 let { left, top, width, height } = dragState.orig;
+                const isCorner = dir.length === 2;
+                const isImageBlock = ['logo-left', 'logo-right', 'sidebar', 'banner', 'table'].includes(dragState.id)
+                    || dragState.id.startsWith('custom-img-');
 
-                if (dir.includes('e')) {
-                    width = Math.max(minW, dragState.orig.width + dx);
-                }
-                if (dir.includes('s')) {
-                    height = Math.max(minH, dragState.orig.height + dy);
-                }
-                if (dir.includes('w')) {
-                    const nextW = Math.max(minW, dragState.orig.width - dx);
-                    left = dragState.orig.left + (dragState.orig.width - nextW);
-                    width = nextW;
-                }
-                if (dir.includes('n')) {
-                    const nextH = Math.max(minH, dragState.orig.height - dy);
-                    top = dragState.orig.top + (dragState.orig.height - nextH);
+                if (isCorner && isImageBlock && dragState.orig.height > 0) {
+                    const ratio = dragState.orig.width / dragState.orig.height;
+                    const rawW = dir.includes('e') ? dragState.orig.width + dx : dragState.orig.width - dx;
+                    const nextW = Math.max(minW, rawW);
+                    const nextH = Math.max(minH, Math.round(nextW / ratio));
+                    width = Math.round(nextH * ratio);
                     height = nextH;
+                    if (dir.includes('w')) left = dragState.orig.left + (dragState.orig.width - width);
+                    if (dir.includes('n')) top = dragState.orig.top + (dragState.orig.height - height);
+                } else {
+                    if (dir.includes('e')) {
+                        width = Math.max(minW, dragState.orig.width + dx);
+                    }
+                    if (dir.includes('s')) {
+                        height = Math.max(minH, dragState.orig.height + dy);
+                    }
+                    if (dir.includes('w')) {
+                        const nextW = Math.max(minW, dragState.orig.width - dx);
+                        left = dragState.orig.left + (dragState.orig.width - nextW);
+                        width = nextW;
+                    }
+                    if (dir.includes('n')) {
+                        const nextH = Math.max(minH, dragState.orig.height - dy);
+                        top = dragState.orig.top + (dragState.orig.height - nextH);
+                        height = nextH;
+                    }
                 }
 
                 box.left = Math.round(left);
