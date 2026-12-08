@@ -1861,15 +1861,87 @@
             color: #ffffff;
         }
 
+        /* Mobile Selected-Block Touch Control Bar (Slider + Nudge + Layer) */
+        .mobile-block-controls {
+            display: none;
+            position: fixed;
+            left: 8px;
+            right: 8px;
+            bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+            z-index: 95;
+            background: #1e293b;
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 10px 12px;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+            flex-direction: column;
+            gap: 8px;
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        .mobile-block-controls.show {
+            display: flex;
+        }
+
+        .mbc-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .mbc-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mbc-btn {
+            font-family: 'Sarabun', sans-serif;
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 6px 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            min-width: 34px;
+            text-align: center;
+        }
+
+        .mbc-btn:active {
+            background: rgba(255, 255, 255, 0.32);
+        }
+
+        .mbc-btn.danger {
+            background: #dc2626;
+        }
+
+        .mbc-slider-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mbc-slider-wrap input[type="range"] {
+            flex: 1;
+            height: 24px;
+            accent-color: #60a5fa;
+        }
+
         /* Responsive Mobile / Narrow Tablet (<= 768px) */
         @media (max-width: 768px) {
             body {
-                height: 100dvh;
                 height: 100vh;
+                height: 100dvh;
                 overflow: hidden;
             }
             .topbar {
-                padding: 8px 10px;
+                padding: 6px 10px;
+                flex-wrap: nowrap;
             }
             .brand-sub,
             .topbar-divider,
@@ -1878,18 +1950,21 @@
                 display: none !important;
             }
             .brand-title {
-                font-size: 16px;
+                font-size: 15px;
+                white-space: nowrap;
             }
             .workspace {
                 grid-template-columns: 1fr;
-                padding-bottom: 62px;
+                padding-bottom: 0;
             }
             .editor-panel {
                 border-right: none;
                 width: 100%;
+                padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
             }
             .tab-content-wrap {
-                padding: 12px 12px 24px;
+                padding: 12px 12px 28px;
+                -webkit-overflow-scrolling: touch;
             }
             input[type="text"],
             input[type="number"],
@@ -1900,7 +1975,34 @@
                 padding: 9px 10px;
             }
             .preview-stage {
-                padding: 10px 8px 20px;
+                padding: 8px 8px calc(140px + env(safe-area-inset-bottom, 0px));
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+            /* Allow normal finger scrolling on unselected items in mobile freeform mode */
+            #report.freeform-mode [data-block-id] {
+                touch-action: pan-y;
+            }
+            #report.freeform-mode [data-block-id].ff-selected-block {
+                touch-action: none;
+            }
+            /* Much bigger touch-friendly resize handles on mobile */
+            .ff-handle {
+                width: 28px;
+                height: 28px;
+                border-width: 3px;
+            }
+            .ff-handle[data-dir="nw"] { top: -14px; left: -14px; }
+            .ff-handle[data-dir="n"]  { top: -14px; left: calc(50% - 14px); }
+            .ff-handle[data-dir="ne"] { top: -14px; right: -14px; }
+            .ff-handle[data-dir="e"]  { top: calc(50% - 14px); right: -14px; }
+            .ff-handle[data-dir="se"] { bottom: -14px; right: -14px; }
+            .ff-handle[data-dir="s"]  { bottom: -14px; left: calc(50% - 14px); }
+            .ff-handle[data-dir="sw"] { bottom: -14px; left: -14px; }
+            .ff-handle[data-dir="w"]  { top: calc(50% - 14px); left: -14px; }
+            /* Hide tiny scaled floating toolbar on mobile; use big thumb-friendly bottom control strip instead */
+            .ff-toolbar {
+                display: none !important;
             }
             /* Toggle between Form View and Preview View on Mobile */
             body.mobile-view-form .preview-stage {
@@ -1923,6 +2025,7 @@
             }
             .a4t-modal {
                 height: 92vh;
+                height: 92dvh;
                 max-width: 100%;
                 border-radius: 12px;
             }
@@ -2476,6 +2579,31 @@
     </div>
 
     <div class="toast" id="toast"></div>
+
+    <!-- MOBILE SELECTED-BLOCK TOUCH CONTROLS (Resize Slider + Nudge + Layer) -->
+    <div class="mobile-block-controls" id="mobileBlockControls">
+        <div class="mbc-row">
+            <span class="mbc-title" id="mbcTitle">องค์ประกอบ</span>
+            <div style="display:flex; gap:4px;">
+                <button type="button" class="mbc-btn" onclick="changeSelectedLayer(1)">⬆ หน้า</button>
+                <button type="button" class="mbc-btn" onclick="changeSelectedLayer(-1)">⬇ หลัง</button>
+                <button type="button" class="mbc-btn danger" onclick="hideSelectedBlock()">✕ ซ่อน</button>
+                <button type="button" class="mbc-btn" onclick="selectBlock(null)">เสร็จ</button>
+            </div>
+        </div>
+        <div class="mbc-slider-wrap">
+            <button type="button" class="mbc-btn" onclick="stepSelectedSize(-24)">➖</button>
+            <input type="range" id="mbcSizeRange" min="40" max="760" value="200" oninput="setSelectedWidth(Number(this.value))">
+            <button type="button" class="mbc-btn" onclick="stepSelectedSize(24)">➕</button>
+        </div>
+        <div class="mbc-row" style="justify-content:center; gap:8px;">
+            <span style="font-size:12px; color:#cbd5e1;">ขยับตำแหน่ง:</span>
+            <button type="button" class="mbc-btn" onclick="nudgeSelected(-12, 0)">⬅</button>
+            <button type="button" class="mbc-btn" onclick="nudgeSelected(0, -12)">⬆</button>
+            <button type="button" class="mbc-btn" onclick="nudgeSelected(0, 12)">⬇</button>
+            <button type="button" class="mbc-btn" onclick="nudgeSelected(12, 0)">➡</button>
+        </div>
+    </div>
 
     <!-- MOBILE BOTTOM NAVIGATION BAR (<= 768px) -->
     <nav class="mobile-bottom-nav" id="mobileBottomNav">
@@ -3639,8 +3767,9 @@
             const reportHeight = report.offsetHeight || 1123;
 
             const barH = bar ? bar.offsetHeight + 12 : 44;
-            const availW = Math.max(220, stage.clientWidth - 28);
-            const availH = Math.max(260, stage.clientHeight - barH - 32);
+            const mobileBottomReserve = window.innerWidth <= 768 ? 82 : 32;
+            const availW = Math.max(220, stage.clientWidth - 20);
+            const availH = Math.max(240, stage.clientHeight - barH - mobileBottomReserve);
 
             let scale = 1;
             if (currentZoom === 'fit') {
@@ -3811,19 +3940,28 @@
 
         function selectBlock(blockId) {
             selectedBlockId = blockId;
+            const report = document.getElementById('report');
+            report.querySelectorAll('.ff-selected-block').forEach(el => el.classList.remove('ff-selected-block'));
             const overlay = document.getElementById('freeformOverlay');
-            if (!blockId || state.layoutMode !== 'freeform') {
+            const mbc = document.getElementById('mobileBlockControls');
+
+            if (!blockId || state.layoutMode !== 'freeform' || appMode === 'quick') {
                 overlay.classList.remove('active');
+                if (mbc) mbc.classList.remove('show');
                 return;
             }
+            const el = report.querySelector(`[data-block-id="${blockId}"]`);
+            if (el) el.classList.add('ff-selected-block');
             overlay.classList.add('active');
             updateSelectionOverlay();
         }
 
         function updateSelectionOverlay() {
             const overlay = document.getElementById('freeformOverlay');
-            if (!selectedBlockId || state.layoutMode !== 'freeform') {
+            const mbc = document.getElementById('mobileBlockControls');
+            if (!selectedBlockId || state.layoutMode !== 'freeform' || appMode === 'quick') {
                 overlay.classList.remove('active');
+                if (mbc) mbc.classList.remove('show');
                 return;
             }
             const report = document.getElementById('report');
@@ -3831,14 +3969,60 @@
             const box = state.freeformLayout[selectedBlockId];
             if (!el || !box || el.style.display === 'none') {
                 overlay.classList.remove('active');
+                if (mbc) mbc.classList.remove('show');
                 return;
             }
             overlay.style.left = box.left + 'px';
             overlay.style.top = box.top + 'px';
             overlay.style.width = box.width + 'px';
             overlay.style.height = box.height + 'px';
-            document.getElementById('ffLabel').textContent = el.dataset.blockLabel || selectedBlockId;
+            const label = el.dataset.blockLabel || selectedBlockId;
+            document.getElementById('ffLabel').textContent = label;
             document.getElementById('ffToolbar').classList.toggle('below', box.top < 46);
+
+            if (mbc) {
+                const showMbc = window.innerWidth <= 768;
+                mbc.classList.toggle('show', showMbc);
+                if (showMbc) {
+                    document.getElementById('mbcTitle').textContent = label + ` (${box.width}×${box.height})`;
+                    const slider = document.getElementById('mbcSizeRange');
+                    const maxW = Math.max(760, (report.offsetWidth || 794) - 10);
+                    slider.max = maxW;
+                    slider.value = Math.min(maxW, Math.max(40, box.width));
+                }
+            }
+        }
+
+        function setSelectedWidth(newW) {
+            if (!selectedBlockId || !state.freeformLayout[selectedBlockId]) return;
+            const box = state.freeformLayout[selectedBlockId];
+            const ratio = box.height > 0 ? box.width / box.height : 1;
+            const clampedW = Math.max(40, Math.round(newW));
+            const newH = Math.max(28, Math.round(clampedW / ratio));
+            const cx = box.left + box.width / 2;
+            const cy = box.top + box.height / 2;
+            box.width = clampedW;
+            box.height = newH;
+            box.left = Math.round(cx - clampedW / 2);
+            box.top = Math.round(cy - newH / 2);
+            applyFreeformStyles();
+            saveState(false);
+        }
+
+        function stepSelectedSize(deltaW) {
+            if (!selectedBlockId || !state.freeformLayout[selectedBlockId]) return;
+            const box = state.freeformLayout[selectedBlockId];
+            setSelectedWidth(box.width + deltaW);
+            saveState(true);
+        }
+
+        function nudgeSelected(dx, dy) {
+            if (!selectedBlockId || !state.freeformLayout[selectedBlockId]) return;
+            const box = state.freeformLayout[selectedBlockId];
+            box.left += dx;
+            box.top += dy;
+            applyFreeformStyles();
+            saveState(true);
         }
 
         function changeSelectedLayer(delta) {
@@ -3908,10 +4092,15 @@
 
             const blockEl = e.target.closest('[data-block-id]');
             if (blockEl) {
+                const id = blockEl.dataset.blockId;
+                const isAlreadySelected = (id === selectedBlockId);
+                selectBlock(id);
+                // On touchscreens, first tap selects (allowing smooth page scroll); dragging an already-selected block moves it
+                if (e.pointerType === 'touch' && !isAlreadySelected) {
+                    return;
+                }
                 e.preventDefault();
                 e.stopPropagation();
-                const id = blockEl.dataset.blockId;
-                selectBlock(id);
                 const box = state.freeformLayout[id];
                 dragState = {
                     type: 'move',
