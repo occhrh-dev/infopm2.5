@@ -2,553 +2,3861 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>รายงานสถานการณ์ฝุ่น PM2.5</title>
-    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PM2.5 Infographic Studio — ระบบสร้างรายงานสถานการณ์ฝุ่น PM2.5</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* =================================================================
+           1. STUDIO SHELL (App Chrome, Controls, Tabs, Responsive)
+        ================================================================= */
+        :root {
+            --ui-bg: #f1f5f9;
+            --ui-surface: #ffffff;
+            --ui-border: #e2e8f0;
+            --ui-text: #0f172a;
+            --ui-muted: #64748b;
+            --ui-primary: #2563eb;
+            --ui-primary-hover: #1d4ed8;
+            --ui-success: #16a34a;
+            --ui-success-hover: #15803d;
+            --ui-danger: #dc2626;
+            --ui-radius: 10px;
+        }
 
-<style>
-/* ========================================================================= */
-/* --- 1. การตั้งค่าพื้นฐานและส่วนประกอบหลัก --- */
-/* ========================================================================= */
-body {
-    font-family: 'Sarabun', sans-serif;
-    background: #f5f5f5;
-    margin: 0;
-    padding: 20px;
-}
+        * {
+            box-sizing: border-box;
+        }
 
-.form-section {
-    background: #fff;
-    padding: 15px;
-    border-radius: 8px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-}
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: var(--ui-bg);
+            color: var(--ui-text);
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
 
-.infographic {  
-    text-align: center; /* จัดกึ่งกลางองค์ประกอบหลักในรายงาน */
-}
+        /* Top Toolbar */
+        .topbar {
+            background: var(--ui-surface);
+            border-bottom: 1px solid var(--ui-border);
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: nowrap;
+            flex-shrink: 0;
+            z-index: 50;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
 
-h2 {
-    /* หัวข้อหลัก (แถบสีรุ้ง) */
-    background: linear-gradient(90deg, #4caf50, #ffeb3b, #ff9800, #f44336, #9c27b0);
-    color: #000;
-    font-size: 46px; /* ขยายขนาดหัวข้อ */
-    padding: 10px;
-    border-radius: 8px;
-    margin-top: -15px;
-    margin-bottom: -1px;
-}
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
 
-button {
-    padding: 10px 15px;
-    margin-top: 10px;
-    cursor: pointer;
-    border: none;
-    border-radius: 6px;
-    font-size: 16px;
-}
-button:first-of-type { background: #2196f3; color: #fff; }
-button:last-of-type { background: #4caf50; color: #fff; }
+        .topbar-divider {
+            width: 1px;
+            height: 22px;
+            background: var(--ui-border);
+            flex-shrink: 0;
+        }
 
-/* ========================================================================= */
-/* --- 2. ส่วนหัวกระดาษและโลโก้ --- */
-/* ========================================================================= */
-.header-group {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 4px;
-    margin-top: -30px;
-    margin-bottom: -40px;
-}
+        .dropdown-wrap {
+            position: relative;
+        }
 
-.logo-hrh {
-    height: 90px;
-    width: auto;
-}
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            min-width: 178px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 5px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 120;
+        }
 
-.logo-occ {
-    height: 138px;
-    width: auto;
-    margin-top: -6px;
-}
+        .dropdown-menu.open {
+            display: flex;
+        }
 
-.header-text {
-    /* --- ปรับตำแหน่ง (จูนให้ Logo อยู่ที่เดิม) --- */
-    margin-top: 8px;
-    margin-left: -10px;
-    margin-right: -20px; /* 🔻 ปรับเป็น -30px เพื่อชดเชยกล่องที่ยาวขึ้น Logo จะได้ไม่ขยับซ้าย */
-    
-    text-align: left;
-    
-    /* --- Font --- */
-    font-size: 22px;
-    font-weight: bold;
-    color: #000000;
-    line-height: 1.3;
-    
-    /* --- 🌟 จุดที่แก้: ขยายความกว้าง --- */
-    max-width: 620px; /* เพิ่มจาก 550 เป็น 620 เพื่อให้ "ฯ" ไม่ตกขอบ */
-    white-space: nowrap;
+        .dropdown-item {
+            font-family: 'Sarabun', sans-serif;
+            border: none;
+            background: transparent;
+            text-align: left;
+            padding: 7px 10px;
+            border-radius: 7px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-    /* --- พื้นหลัง --- */
-    background-color: rgba(255, 255, 255, 0.85);
-    padding: 4px 8px;
-    border-radius: 6px;
-    box-sizing: border-box;
-    
-    /* เงา */
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    text-shadow: 1px 1px 0 #fff;
-}
-/* ========================================================================= */
-/* --- 3. ส่วนแสดงข้อมูล (พื้นที่/วันที่/เวลา) --- */
-/* ========================================================================= */
-#areaValue::before { content: "📍 "; font-size: 24px; }
-#dateValue::before { content: "📅 "; font-size: 24px; }
-#timeValue::before { content: "⏰ "; font-size: 24px; }
+        .dropdown-item:hover {
+            background: #f1f5f9;
+        }
 
-#areaValue, #dateValue, #timeValue {
-    font-size: 26px; /* ขยายขนาดฟอนต์ของข้อมูลหลัก */
-    font-weight: bold;
-    color: #4a148c;
-    background: #e1bee7;
-    padding: 6px 12px;
-    border-radius: 6px;
-    margin-bottom: 4px;
-    display: inline-block;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
+        .dropdown-item.danger {
+            color: var(--ui-danger);
+        }
 
-/* ========================================================================= */
-/* --- 4. โครงสร้างเนื้อหาหลัก (2 คอลัมน์: สถานี + รูปภาพ) --- */
-/* ========================================================================= */
-.main-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: stretch; /* ทำให้คอลัมน์ขวาสูงเท่าคอลัมน์ซ้าย */
-    margin-top: 5px;
-    margin-bottom: 0px; /* 👈 เพิ่ม: ลดระยะห่างด้านล่าง */
-    gap: 15px;
-}
+        .dropdown-item.danger:hover {
+            background: #fef2f2;
+        }
 
-.stations {
-    width: 55%; 
-    display: flex; 
-    flex-direction: column;
-}
+        @media (max-width: 1120px) {
+            .brand-sub { display: none; }
+            .topbar .btn { padding: 5px 9px; font-size: 13px; }
+        }
 
-.right-sidebar {
-    /* คอลัมน์ด้านขวา (43% ของหน้า) */
-    width: 43%; 
-    display: flex; 
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 0; /* ลบ gap ทิ้ง เพราะเหลือแค่ Clinic_pic.png รูปเดียวในคอลัมน์ขวา */
-}
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
 
-/* 🌟🌟 สไตล์สำหรับรูปภาพในคอลัมน์ขวา (เหลือแค่ Clinic_pic.png) 🌟🌟 */
+        .brand-badge {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #22c55e, #eab308, #f97316, #ef4444);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
 
-/* 1. สไตล์สำหรับ Clinic_pic.png (top-pic) */
-.right-sidebar .top-pic { 
-    width: 100%; /* ขยายเต็มความกว้างของคอลัมน์ */
-    height: auto;
-    max-height: 450px; /* จำกัดความสูงสูงสุดของภาพคลินิก */
-    object-fit: contain; /* ทำให้ภาพไม่ถูกบิดเบี้ยว */
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    margin-bottom: 0px; 
-}
+        .brand-title {
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
 
+        .brand-sub {
+            font-size: 12px;
+            color: var(--ui-muted);
+        }
 
-/* ========================================================================= */
-/* --- 5. สไตล์ของกล่องข้อมูลสถานี (Report Cards) --- */
-/* ========================================================================= */
-.station {
-    margin: 0 0 15px 0;
-    padding: 10px;
-    border-radius: 10px;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    color: #fff;
-    width: 100%; 
-    box-sizing: border-box;
-}
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
 
-/* 🌟🌟 สีพื้นหลังของกล่องสถานีหลัก 🌟🌟 */
-.good { background: #2196f3; }       
-.moderate { background: #4caf50; }    
-.unhealthy { background: #ffeb3b; }   
-.very-unhealthy { background: #ff9800; } 
-.hazardous { background: #f44336; }  
-/* ------------------------------------------------ */
+        .btn {
+            font-family: 'Sarabun', sans-serif;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 13px;
+            border-radius: 8px;
+            border: 1px solid var(--ui-border);
+            background: var(--ui-surface);
+            color: var(--ui-text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
 
-.station-name {
-    font-size: 20px;
-    color: #000;
-    font-weight: bold;
-    margin-bottom: 5px;
-    text-shadow: 1px 1px 2px rgba(255,255,255,0.5);
-}
+        .btn:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
 
-.pm-highlight {
-    font-size: 22px;
-    font-weight: bold;
-    color: #0d47a1;
-    background: #bbdefb;
-    padding: 10px;
-    border-radius: 8px;
-    margin: 6px 0;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-}
+        .btn-primary {
+            background: var(--ui-primary);
+            border-color: var(--ui-primary);
+            color: #fff;
+        }
 
-.emoji {
-    font-size: 32px;
-    line-height: 1.2;
-    margin: 6px 0;
-    text-align: center;
-}
+        .btn-primary:hover {
+            background: var(--ui-primary-hover);
+            border-color: var(--ui-primary-hover);
+        }
 
-/* --- 5.1 สไตล์กล่อง 'ระดับ:' (สำหรับปรับ Contrast) --- */
-.level-highlight {
-    font-size: 22px;
-    font-weight: bold;
-    background: #ffcdd2; /* จะถูกแทนที่ด้วย BG Color จาก JS */
-    padding: 10px;
-    border-radius: 8px;
-    margin: 6px 0;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-    
-    /* การเพิ่ม Contrast ให้ 'ปานกลาง' (สีเหลือง) */
-    text-shadow: 0.5px 0.5px 1px rgba(0, 0, 0, 0.3); 
-    -webkit-text-stroke: 0.5px #000000; 
-    text-stroke: 0.5px #000000;  
-}
+        .btn-success {
+            background: var(--ui-success);
+            border-color: var(--ui-success);
+            color: #fff;
+        }
 
-/* ========================================================================= */
-/* --- 6. ส่วนท้ายรายงาน (Advice Table อิสระ และ Footer ติดขอบล่าง) --- */
-/* ========================================================================= */
+        .btn-success:hover {
+            background: var(--ui-success-hover);
+            border-color: var(--ui-success-hover);
+        }
 
-/* 🌟 1. สไตล์สำหรับ 5medthod.png (ขยับขึ้นไปหน่อย) 🌟 */
-.advice-img-standalone {
-    width: 90%; 
-    max-width: 800px; /* จำกัดความกว้างสูงสุด */
-    height: auto;
-    object-fit: contain;
-    
-    /* 🚨 ขยับขึ้น: ลดระยะห่างด้านบนเหลือ 10px (จากเดิม 20px) */
-    margin: -10px auto 0 auto; 
-    display: block; 
-    
-    border-radius: 0px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
+        .btn-danger-ghost {
+            color: var(--ui-danger);
+            border-color: #fecaca;
+            background: #fef2f2;
+        }
 
-/* 🌟 2. สไตล์สำหรับ advice_table.jpg (คลาสใหม่) 🌟 */
-.advice-table-img-fixed {
-    width: 100%; 
-    /* 🚨 ขยายขนาด: เพิ่ม max-width ให้ใหญ่กว่า (เช่น 900px) */
-    max-width: 900px; 
-    height: auto;
-    object-fit: contain;
-    /* 🚨 ลดความสูง: ปรับค่า max-height ลงเหลือ 350px */
-    max-height: 350px; /* 👈 สามารถปรับค่านี้นายป๊อป หากยังสูงไป */
-    /* 🚨 ชิดกัน: ลดระยะห่างด้านบนให้เหลือ 5px (เกือบชิด) */
-    margin: -20px auto 0 auto; 
-    display: block; 
-    
-    border-radius: 0px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
+        .btn-danger-ghost:hover {
+            background: #fee2e2;
+        }
 
-.a4 {
-    /* พื้นหลังกระดาษ A4 */
-    width: 210mm;
-    min-height: 297mm;
-    background-image: url('assets/bg_pm25.jpg');
-    background-size: cover;
-    background-position: center bottom;
-    background-repeat: no-repeat;
-    margin: 0 auto;
-    padding: 10mm;
-    box-sizing: border-box;
-    position: relative;
-}
+        .btn-sm {
+            padding: 4px 9px;
+            font-size: 13px;
+            border-radius: 6px;
+        }
 
-/* 🌟 สไตล์ใหม่: ลดขนาดตัวอักษรของข้อมูลติดต่อ และจัดให้อยู่ด้านล่างสุด 🌟 */
-#contactFooter {
-    font-size: 12px !important; /* 🚨 ลดขนาดตัวอักษรลง */
-    font-weight: normal; /* ทำให้ดูไม่หนาเท่าหัวข้อหลัก */
-    margin: 0 !important; /* ลบ margin เดิมออก */
-    line-height: 1.4;
-    padding: 2px 4px !important;
-}
+        .btn-icon {
+            padding: 4px 7px;
+            font-size: 13px;
+            min-width: 28px;
+        }
 
-/* 🚨 สไตล์สำหรับควบคุมตำแหน่งให้อยู่ติดขอบล่าง */
-#report-footer-container {
-    position: absolute; /* กำหนดตำแหน่งสัมบูรณ์ */
-    bottom: 0mm; /* ให้อยู่เหนือขอบล่าง 10mm (เท่ากับ padding ของ .a4) */
-    margin-top: auto;/* 🚨 เพิ่ม: margin-top: auto เพื่อให้ผลักตัวเองลงไปล่างสุด */
-    left: 2mm; /* ให้อยู่ติดขอบซ้าย 10mm */
-    right: 2mm; /* ให้อยู่ติดขอบขวา 10mm */
-    width: auto; /* ให้ขยายเต็มพื้นที่ระหว่าง left/right */
-    text-align: center;
-}
-/* ========================================================================= */
-/* --- 7. Responsive Design (สำหรับมือถือ) --- */
-/* ========================================================================= */
-@media (max-width: 600px) {
-    .station { font-size: 14px; }
-    h2 { font-size: 18px; }
-    
-    .header-group {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-    }
-    .header-text {
-        text-align: center;
-        margin-top: 10px;
-        white-space: normal; 
-    }
-    
-    .main-content, .right-sidebar {
-        flex-direction: column; 
-    }
-    .stations, .right-sidebar {
-        width: 100%;
-    }
-    /* 🚨 แก้ไข Responsive: right-sidebar ไม่ควรมี gap */
-    .right-sidebar { gap: 0; margin-top: 15px; } 
-}
-</style>
+        /* Main Workspace Split (Always Left-Right on Desktop & Medium Panes) */
+        .workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: clamp(290px, 36vw, 400px) 1fr;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        /* Left Editor Sidebar */
+        .editor-panel {
+            background: var(--ui-surface);
+            border-right: 1px solid var(--ui-border);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            border-bottom: 1px solid var(--ui-border);
+            background: #f8fafc;
+            padding: 6px 6px 0 6px;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            font-family: 'Sarabun', sans-serif;
+            border: none;
+            background: transparent;
+            padding: 9px 4px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ui-muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            border-radius: 6px 6px 0 0;
+            transition: all 0.15s;
+        }
+
+        .tab-btn:hover {
+            color: var(--ui-text);
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        .tab-btn.active {
+            color: var(--ui-primary);
+            background: var(--ui-surface);
+            border-bottom-color: var(--ui-primary);
+        }
+
+        .tab-content-wrap {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 16px 28px;
+        }
+
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* Form Sections & Controls */
+        .section-card {
+            background: #f8fafc;
+            border: 1px solid var(--ui-border);
+            border-radius: var(--ui-radius);
+            padding: 12px 13px;
+            margin-bottom: 12px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1e293b;
+            margin: 0 0 10px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .field {
+            margin-bottom: 10px;
+        }
+
+        .field:last-child {
+            margin-bottom: 0;
+        }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .field-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select,
+        textarea {
+            font-family: 'Sarabun', sans-serif;
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            background: #fff;
+            color: var(--ui-text);
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--ui-primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 62px;
+        }
+
+        .color-swatch-btn {
+            font-family: monospace;
+            width: 100%;
+            height: 34px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            padding: 3px 6px;
+            background: #fff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .color-swatch-btn:hover {
+            border-color: var(--ui-primary);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+        }
+
+        .color-swatch-chip {
+            flex: 1;
+            height: 100%;
+            border-radius: 4px;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--ui-primary);
+            cursor: pointer;
+        }
+
+        .range-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 2px;
+        }
+
+        .range-val {
+            font-size: 12px;
+            color: var(--ui-primary);
+            font-weight: 700;
+        }
+
+        /* Toggle Switch */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed #e2e8f0;
+            gap: 10px;
+        }
+
+        .toggle-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .toggle-label {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            inset: 0;
+            background-color: #cbd5e1;
+            transition: 0.2s;
+            border-radius: 22px;
+        }
+
+        .slider::before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.2s;
+            border-radius: 50%;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .switch input:checked + .slider {
+            background-color: var(--ui-primary);
+        }
+
+        .switch input:checked + .slider::before {
+            transform: translateX(18px);
+        }
+
+        /* Station Editor Item */
+        .station-editor-item {
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        .station-editor-item.disabled {
+            opacity: 0.55;
+            background: #f8fafc;
+        }
+
+        .station-editor-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .station-badge-num {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--ui-primary);
+            background: #eff6ff;
+            padding: 2px 8px;
+            border-radius: 99px;
+        }
+
+        .station-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .station-pm-row {
+            display: grid;
+            grid-template-columns: 1fr 115px;
+            gap: 8px;
+            align-items: end;
+        }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        .chip {
+            font-family: 'Sarabun', sans-serif;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 99px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #334155;
+            cursor: pointer;
+        }
+
+        .chip:hover {
+            border-color: var(--ui-primary);
+            color: var(--ui-primary);
+            background: #eff6ff;
+        }
+
+        /* Preset Theme Buttons */
+        .theme-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .theme-card {
+            font-family: 'Sarabun', sans-serif;
+            border: 2px solid var(--ui-border);
+            border-radius: 8px;
+            padding: 8px;
+            background: #fff;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s;
+        }
+
+        .theme-card:hover {
+            border-color: var(--ui-primary);
+        }
+
+        .theme-card.active {
+            border-color: var(--ui-primary);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        }
+
+        .theme-swatch {
+            height: 16px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+        }
+
+        .theme-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ui-text);
+        }
+
+        .upload-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .upload-row input[type="file"] {
+            display: none;
+        }
+
+        /* Right Preview Stage */
+        .preview-stage {
+            padding: 12px 14px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 0;
+            height: 100%;
+            overflow: auto;
+            background:
+                radial-gradient(#cbd5e1 1px, transparent 1px),
+                #e2e8f0;
+            background-size: 18px 18px;
+        }
+
+        .preview-bar {
+            width: 100%;
+            max-width: 980px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            gap: 6px;
+            flex-wrap: wrap;
+            background: rgba(255, 255, 255, 0.92);
+            padding: 5px 8px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+        }
+
+        .preview-bar-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .preview-info {
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            padding: 0 6px;
+            white-space: nowrap;
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            background: #f1f5f9;
+            padding: 2px;
+            border-radius: 7px;
+        }
+
+        .zoom-btn {
+            font-family: 'Sarabun', sans-serif;
+            border: none;
+            background: transparent;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .zoom-btn.active {
+            background: var(--ui-primary);
+            color: #fff;
+        }
+
+        .preview-scale-box {
+            position: relative;
+            flex-shrink: 0;
+            margin: 0 auto;
+        }
+
+        .preview-canvas-outer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: top left;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #0f172a;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: all 0.2s ease;
+            z-index: 200;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Built-in In-Page Color Picker Popover (works in all browsers & webviews) */
+        .color-popover {
+            position: fixed;
+            z-index: 300;
+            width: 248px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.25);
+            display: none;
+            font-family: 'Sarabun', sans-serif;
+        }
+
+        .color-popover.open {
+            display: block;
+        }
+
+        .cp-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .cp-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        .cp-close {
+            border: none;
+            background: #f1f5f9;
+            color: #475569;
+            width: 24px;
+            height: 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .cp-close:hover {
+            background: #e2e8f0;
+        }
+
+        .cp-swatches {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .cp-swatch {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 6px;
+            border: 1.5px solid rgba(15, 23, 42, 0.15);
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.1s;
+        }
+
+        .cp-swatch:hover {
+            transform: scale(1.12);
+            border-color: #2563eb;
+        }
+
+        .cp-sliders {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .cp-slider-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .cp-slider-row span {
+            width: 34px;
+            flex-shrink: 0;
+        }
+
+        .cp-hue {
+            background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000);
+            height: 10px;
+            border-radius: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .cp-hex-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cp-preview-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 7px;
+            border: 1px solid #cbd5e1;
+            flex-shrink: 0;
+        }
+
+        .cp-hex-input {
+            font-family: monospace;
+            font-size: 13px;
+            padding: 5px 8px;
+            text-transform: uppercase;
+        }
+
+        /* =================================================================
+           2. REPORT CANVAS (The Exported Infographic)
+        ================================================================= */
+        #report {
+            --rpt-radius: 10px;
+            --rpt-font-scale: 1;
+            --rpt-title-bg: linear-gradient(90deg, #4caf50, #ffeb3b, #ff9800, #f44336, #9c27b0);
+            --rpt-title-color: #000000;
+            --rpt-badge-bg: #e1bee7;
+            --rpt-badge-color: #4a148c;
+            --rpt-footer-bg: #e1bee7;
+            --rpt-footer-color: #1e1b4b;
+            --rpt-bg-overlay: rgba(255, 255, 255, 0.12);
+            --rpt-stations-width: 55%;
+
+            width: 794px;
+            min-height: 1123px;
+            padding: 22px 26px 18px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #f8fafc;
+            background-size: cover;
+            background-position: center bottom;
+            background-repeat: no-repeat;
+            box-shadow: 0 12px 36px rgba(15, 23, 42, 0.22);
+            overflow: hidden;
+            font-family: 'Sarabun', sans-serif;
+            color: #0f172a;
+        }
+
+        #report.size-a4 {
+            width: 794px;
+            height: 1123px;
+            min-height: 1123px;
+        }
+
+        #report.size-a4-land {
+            width: 1123px;
+            height: 794px;
+            min-height: 794px;
+            padding: 16px 22px 14px;
+            gap: 7px;
+        }
+
+        #report.size-16x9 {
+            width: 1280px;
+            height: 720px;
+            min-height: 720px;
+            padding: 14px 22px 12px;
+            gap: 6px;
+        }
+
+        #report.size-4x5 {
+            width: 800px;
+            height: 1000px;
+            min-height: 1000px;
+            padding: 16px 22px 14px;
+            gap: 7px;
+        }
+
+        #report.size-1x1 {
+            width: 800px;
+            height: 800px;
+            min-height: 800px;
+            padding: 14px 20px 12px;
+            gap: 6px;
+        }
+
+        #report.size-auto {
+            width: 794px;
+            height: auto;
+            min-height: 600px;
+        }
+
+        /* Compact auto-layout scaling for Landscape (A4 Landscape & 16:9) */
+        #report.size-a4-land .rpt-logo-left,
+        #report.size-16x9 .rpt-logo-left { height: 54px; }
+        #report.size-a4-land .rpt-logo-right,
+        #report.size-16x9 .rpt-logo-right { height: 60px; }
+        #report.size-a4-land .rpt-org-box,
+        #report.size-16x9 .rpt-org-box { padding: 5px 12px; }
+        #report.size-a4-land .rpt-org-line1,
+        #report.size-16x9 .rpt-org-line1 { font-size: calc(17px * var(--rpt-font-scale)); }
+        #report.size-a4-land .rpt-org-line2,
+        #report.size-16x9 .rpt-org-line2 { font-size: calc(15px * var(--rpt-font-scale)); }
+        #report.size-a4-land .rpt-title-banner,
+        #report.size-16x9 .rpt-title-banner { font-size: calc(28px * var(--rpt-font-scale)); padding: 5px 12px; }
+        #report.size-a4-land .rpt-meta-group,
+        #report.size-16x9 .rpt-meta-group { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 8px; }
+        #report.size-a4-land .rpt-badge,
+        #report.size-16x9 .rpt-badge { font-size: calc(16px * var(--rpt-font-scale)); padding: 3px 10px; }
+        #report.size-a4-land .rpt-station-card,
+        #report.size-16x9 .rpt-station-card { padding: 7px 10px; gap: 3px; }
+        #report.size-a4-land .rpt-station-name,
+        #report.size-16x9 .rpt-station-name { font-size: calc(15px * var(--rpt-font-scale)); }
+        #report.size-a4-land .rpt-pm-box,
+        #report.size-16x9 .rpt-pm-box { font-size: calc(17px * var(--rpt-font-scale)); padding: 4px 8px; }
+        #report.size-a4-land .rpt-emoji,
+        #report.size-16x9 .rpt-emoji { font-size: calc(20px * var(--rpt-font-scale)); }
+        #report.size-a4-land .rpt-level-box,
+        #report.size-16x9 .rpt-level-box { font-size: calc(15px * var(--rpt-font-scale)); padding: 4px 8px; }
+        #report.size-a4-land .rpt-sidebar-img { max-height: 290px !important; }
+        #report.size-16x9 .rpt-sidebar-img { max-height: 245px !important; }
+        #report.size-a4-land .rpt-banner-img,
+        #report.size-16x9 .rpt-banner-img { max-height: 54px !important; }
+        #report.size-a4-land .rpt-table-img { max-height: 155px !important; }
+        #report.size-16x9 .rpt-table-img { max-height: 135px !important; }
+        #report.size-a4-land .rpt-footer,
+        #report.size-16x9 .rpt-footer { font-size: calc(12px * var(--rpt-font-scale)); padding: 4px 10px; }
+
+        /* Compact auto-layout scaling for 4:5 and 1:1 Square */
+        #report.size-4x5 .rpt-logo-left,
+        #report.size-1x1 .rpt-logo-left { height: 58px; }
+        #report.size-4x5 .rpt-logo-right,
+        #report.size-1x1 .rpt-logo-right { height: 64px; }
+        #report.size-4x5 .rpt-title-banner { font-size: calc(32px * var(--rpt-font-scale)); padding: 6px 12px; }
+        #report.size-1x1 .rpt-title-banner { font-size: calc(26px * var(--rpt-font-scale)); padding: 5px 10px; }
+        #report.size-4x5 .rpt-badge { font-size: calc(18px * var(--rpt-font-scale)); padding: 4px 10px; }
+        #report.size-1x1 .rpt-badge { font-size: calc(15px * var(--rpt-font-scale)); padding: 3px 9px; }
+        #report.size-1x1 .rpt-meta-group { flex-direction: row; justify-content: center; flex-wrap: wrap; gap: 6px; }
+        #report.size-4x5 .rpt-station-card,
+        #report.size-1x1 .rpt-station-card { padding: 7px 9px; gap: 3px; }
+        #report.size-1x1 .rpt-station-name { font-size: calc(15px * var(--rpt-font-scale)); }
+        #report.size-1x1 .rpt-pm-box { font-size: calc(17px * var(--rpt-font-scale)); padding: 4px 8px; }
+        #report.size-1x1 .rpt-emoji { font-size: calc(20px * var(--rpt-font-scale)); }
+        #report.size-1x1 .rpt-level-box { font-size: calc(15px * var(--rpt-font-scale)); padding: 4px 8px; }
+        #report.size-4x5 .rpt-sidebar-img { max-height: 310px !important; }
+        #report.size-1x1 .rpt-sidebar-img { max-height: 245px !important; }
+        #report.size-4x5 .rpt-banner-img { max-height: 62px !important; }
+        #report.size-1x1 .rpt-banner-img { max-height: 50px !important; }
+        #report.size-4x5 .rpt-table-img { max-height: 215px !important; }
+        #report.size-1x1 .rpt-table-img { max-height: 145px !important; }
+        #report.size-1x1 .rpt-footer { font-size: calc(11.5px * var(--rpt-font-scale)); padding: 4px 10px; }
+
+        .report-bg-overlay {
+            position: absolute;
+            inset: 0;
+            background: var(--rpt-bg-overlay);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        #report > *:not(.report-bg-overlay):not(.ff-overlay) {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Report Header */
+        .rpt-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .rpt-logos {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .rpt-logo-left {
+            height: 76px;
+            width: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        .rpt-logo-right {
+            height: 88px;
+            width: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        .rpt-org-box {
+            flex: 1;
+            min-width: 0;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px 14px;
+            border-radius: var(--rpt-radius);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            text-align: left;
+            line-height: 1.28;
+        }
+
+        .rpt-org-line1 {
+            font-size: calc(20px * var(--rpt-font-scale));
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .rpt-org-line2 {
+            font-size: calc(18px * var(--rpt-font-scale));
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        /* Report Title Banner */
+        .rpt-title-banner {
+            background: var(--rpt-title-bg);
+            color: var(--rpt-title-color);
+            font-size: calc(38px * var(--rpt-font-scale));
+            font-weight: 800;
+            text-align: center;
+            padding: 8px 16px;
+            border-radius: var(--rpt-radius);
+            line-height: 1.2;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        /* Meta Badges (Area, Date, Time) */
+        .rpt-meta-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .rpt-meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .rpt-badge {
+            background: var(--rpt-badge-bg);
+            color: var(--rpt-badge-color);
+            font-size: calc(21px * var(--rpt-font-scale));
+            font-weight: 700;
+            padding: 5px 14px;
+            border-radius: calc(var(--rpt-radius) * 0.8);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1.25;
+        }
+
+        /* Trend Summary */
+        .rpt-trend {
+            background: rgba(255, 255, 255, 0.92);
+            border-left: 5px solid var(--rpt-badge-color);
+            color: #0f172a;
+            font-size: calc(17px * var(--rpt-font-scale));
+            font-weight: 700;
+            padding: 7px 14px;
+            border-radius: calc(var(--rpt-radius) * 0.7);
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Main 2-Column Content */
+        .rpt-main {
+            display: flex;
+            align-items: stretch;
+            gap: 14px;
+            width: 100%;
+        }
+
+        .rpt-stations-col {
+            width: var(--rpt-stations-width);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .rpt-main.no-sidebar .rpt-stations-col {
+            width: 100%;
+        }
+
+        .rpt-main.no-sidebar .rpt-stations-col.grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .rpt-sidebar-col {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rpt-sidebar-img {
+            width: 100%;
+            max-height: 410px;
+            object-fit: contain;
+            border-radius: var(--rpt-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+            background: rgba(255, 255, 255, 0.75);
+            display: block;
+        }
+
+        /* Station Cards */
+        .rpt-station-card {
+            padding: 11px 12px;
+            border-radius: var(--rpt-radius);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .rpt-station-card.compact {
+            padding: 8px 10px;
+            gap: 4px;
+        }
+
+        .rpt-station-card.card-solid.lvl-good { background: #2196f3; }
+        .rpt-station-card.card-solid.lvl-moderate { background: #4caf50; }
+        .rpt-station-card.card-solid.lvl-unhealthy { background: #fdd835; }
+        .rpt-station-card.card-solid.lvl-very-unhealthy { background: #fb8c00; }
+        .rpt-station-card.card-solid.lvl-hazardous { background: #e53935; }
+
+        .rpt-station-card.card-modern {
+            background: rgba(255, 255, 255, 0.95);
+            border-left: 10px solid #2196f3;
+        }
+        .rpt-station-card.card-modern.lvl-good { border-left-color: #2196f3; }
+        .rpt-station-card.card-modern.lvl-moderate { border-left-color: #4caf50; }
+        .rpt-station-card.card-modern.lvl-unhealthy { border-left-color: #eab308; }
+        .rpt-station-card.card-modern.lvl-very-unhealthy { border-left-color: #f97316; }
+        .rpt-station-card.card-modern.lvl-hazardous { border-left-color: #ef4444; }
+
+        .rpt-station-name {
+            font-size: calc(18px * var(--rpt-font-scale));
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1.25;
+        }
+
+        .rpt-station-card.card-solid.lvl-good .rpt-station-name,
+        .rpt-station-card.card-solid.lvl-moderate .rpt-station-name,
+        .rpt-station-card.card-solid.lvl-hazardous .rpt-station-name {
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+        }
+
+        .rpt-station-sub {
+            font-size: calc(13px * var(--rpt-font-scale));
+            font-weight: 600;
+            opacity: 0.9;
+            margin-top: -2px;
+        }
+
+        .rpt-station-card.card-solid.lvl-good .rpt-station-sub,
+        .rpt-station-card.card-solid.lvl-moderate .rpt-station-sub,
+        .rpt-station-card.card-solid.lvl-hazardous .rpt-station-sub {
+            color: #f8fafc;
+        }
+
+        .rpt-pm-box {
+            font-size: calc(21px * var(--rpt-font-scale));
+            font-weight: 800;
+            color: #0d47a1;
+            background: #e3f2fd;
+            padding: 7px 10px;
+            border-radius: calc(var(--rpt-radius) * 0.75);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+        }
+
+        .rpt-station-card.compact .rpt-pm-box {
+            font-size: calc(18px * var(--rpt-font-scale));
+            padding: 5px 8px;
+        }
+
+        .rpt-emoji {
+            font-size: calc(28px * var(--rpt-font-scale));
+            line-height: 1.1;
+        }
+
+        .rpt-station-card.compact .rpt-emoji {
+            font-size: calc(22px * var(--rpt-font-scale));
+        }
+
+        .rpt-level-box {
+            font-size: calc(19px * var(--rpt-font-scale));
+            font-weight: 800;
+            padding: 7px 10px;
+            border-radius: calc(var(--rpt-radius) * 0.75);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+        }
+
+        .rpt-station-card.compact .rpt-level-box {
+            font-size: calc(16px * var(--rpt-font-scale));
+            padding: 5px 8px;
+        }
+
+        .rpt-empty-stations {
+            background: rgba(255, 255, 255, 0.85);
+            border: 2px dashed #94a3b8;
+            border-radius: var(--rpt-radius);
+            padding: 28px 16px;
+            text-align: center;
+            color: #475569;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        /* Bottom Advice Images */
+        .rpt-banner-wrap,
+        .rpt-table-wrap {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .rpt-banner-img {
+            width: 100%;
+            max-height: 82px;
+            object-fit: contain;
+            border-radius: calc(var(--rpt-radius) * 0.6);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            background: #fff;
+            display: block;
+        }
+
+        .rpt-table-img {
+            width: 100%;
+            max-height: 295px;
+            object-fit: contain;
+            border-radius: calc(var(--rpt-radius) * 0.6);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            display: block;
+        }
+
+        /* Footer (Flex pushed to bottom, never overlaps!) */
+        .rpt-footer {
+            margin-top: auto;
+            background: var(--rpt-footer-bg);
+            color: var(--rpt-footer-color);
+            font-size: calc(13.5px * var(--rpt-font-scale));
+            font-weight: 700;
+            line-height: 1.45;
+            padding: 7px 12px;
+            border-radius: calc(var(--rpt-radius) * 0.7);
+            text-align: center;
+            white-space: pre-line;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* =================================================================
+           3. CANVA-STYLE FREEFORM DRAG & RESIZE MODE
+        ================================================================= */
+        .mode-controls {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            background: #f1f5f9;
+            padding: 2px;
+            border-radius: 7px;
+        }
+
+        .mode-btn {
+            font-family: 'Sarabun', sans-serif;
+            border: none;
+            background: transparent;
+            padding: 3px 9px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .mode-btn.active {
+            background: #7c3aed;
+            color: #fff;
+        }
+
+        .freeform-quick-tools {
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .freeform-quick-tools.show {
+            display: flex;
+        }
+
+        #report.freeform-mode {
+            display: block;
+            user-select: none;
+        }
+
+        #report.freeform-mode #rptHeader,
+        #report.freeform-mode #rptLogos,
+        #report.freeform-mode #rptMetaGroup,
+        #report.freeform-mode .rpt-meta-row,
+        #report.freeform-mode #rptMain,
+        #report.freeform-mode #rptStations,
+        #report.freeform-mode #rptCustomLayer {
+            display: contents;
+            position: static !important;
+        }
+
+        .hidden-restore-bar {
+            width: 100%;
+            max-width: 820px;
+            display: none;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            border-radius: 8px;
+            padding: 5px 10px;
+            margin-bottom: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        .hidden-restore-bar.show {
+            display: flex;
+        }
+
+        .restore-chip {
+            font-family: 'Sarabun', sans-serif;
+            background: #ffffff;
+            border: 1px solid #f59e0b;
+            color: #92400e;
+            border-radius: 99px;
+            padding: 2px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .restore-chip:hover {
+            background: #fef3c7;
+        }
+
+        #report.freeform-mode [data-block-id] {
+            position: absolute !important;
+            margin: 0 !important;
+            cursor: grab;
+            box-sizing: border-box;
+            touch-action: none;
+        }
+
+        #report.freeform-mode [data-block-id]:hover {
+            outline: 2px dashed rgba(37, 99, 235, 0.55);
+            outline-offset: 2px;
+        }
+
+        #report.freeform-mode [data-block-id]:active {
+            cursor: grabbing;
+        }
+
+        #report.freeform-mode #rptLogoLeftWrap img,
+        #report.freeform-mode #rptLogoRightWrap img,
+        #report.freeform-mode #rptSidebar img,
+        #report.freeform-mode #rptBannerWrap img,
+        #report.freeform-mode #rptTableWrap img,
+        .rpt-custom-img-wrap img {
+            width: 100% !important;
+            height: 100% !important;
+            max-height: none !important;
+            object-fit: contain;
+            pointer-events: none;
+            display: block;
+        }
+
+        .rpt-logo-wrap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .rpt-custom-item {
+            position: absolute;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rpt-custom-text-box {
+            padding: 6px 12px;
+            border-radius: var(--rpt-radius);
+            text-align: center;
+            font-weight: 700;
+            line-height: 1.3;
+            white-space: pre-wrap;
+            word-break: break-word;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .custom-item-row {
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-top: 8px;
+        }
+
+        .custom-item-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .custom-thumb {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            border-radius: 5px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+
+        #report.freeform-mode img {
+            pointer-events: none;
+        }
+
+        #report.freeform-mode #rptOrgBox,
+        #report.freeform-mode #rptTitleBanner,
+        #report.freeform-mode #rptAreaBadge,
+        #report.freeform-mode #rptDateBadge,
+        #report.freeform-mode #rptTimeBadge,
+        #report.freeform-mode #rptTrend,
+        #report.freeform-mode #rptFooter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #report.freeform-mode #rptOrgBox {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        #report.freeform-mode .rpt-station-card {
+            justify-content: center;
+        }
+
+        /* Selection Box & 8 Resize Handles */
+        #freeformOverlay.ff-overlay {
+            position: absolute !important;
+            border: 2.5px solid #2563eb;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8);
+            pointer-events: none;
+            z-index: 9999 !important;
+            display: none;
+            box-sizing: border-box;
+        }
+
+        #freeformOverlay.ff-overlay.active {
+            display: block;
+        }
+
+        .ff-toolbar {
+            position: absolute;
+            top: -38px;
+            left: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: #1e293b;
+            color: #fff;
+            padding: 4px 8px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            white-space: nowrap;
+            pointer-events: auto;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .ff-toolbar.below {
+            top: auto;
+            bottom: -38px;
+        }
+
+        .ff-tb-btn {
+            font-family: 'Sarabun', sans-serif;
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 2px 7px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .ff-tb-btn:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        .ff-tb-btn.danger:hover {
+            background: #dc2626;
+        }
+
+        .ff-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            border: 2.5px solid #2563eb;
+            border-radius: 50%;
+            pointer-events: auto;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+            touch-action: none;
+        }
+
+        .ff-handle[data-dir="nw"] { top: -7px; left: -7px; cursor: nwse-resize; }
+        .ff-handle[data-dir="n"]  { top: -7px; left: calc(50% - 7px); cursor: ns-resize; }
+        .ff-handle[data-dir="ne"] { top: -7px; right: -7px; cursor: nesw-resize; }
+        .ff-handle[data-dir="e"]  { top: calc(50% - 7px); right: -7px; cursor: ew-resize; }
+        .ff-handle[data-dir="se"] { bottom: -7px; right: -7px; cursor: nwse-resize; }
+        .ff-handle[data-dir="s"]  { bottom: -7px; left: calc(50% - 7px); cursor: ns-resize; }
+        .ff-handle[data-dir="sw"] { bottom: -7px; left: -7px; cursor: nesw-resize; }
+        .ff-handle[data-dir="w"]  { top: calc(50% - 7px); left: -7px; cursor: ew-resize; }
+
+        /* Responsive Mobile (only stack on very narrow phone screens) */
+        @media (max-width: 560px) {
+            body {
+                height: auto;
+                overflow: auto;
+            }
+            .topbar {
+                flex-wrap: wrap;
+            }
+            .workspace {
+                grid-template-columns: 1fr;
+                overflow: visible;
+            }
+            .editor-panel {
+                height: auto;
+                overflow: visible;
+                border-right: none;
+                border-bottom: 1px solid var(--ui-border);
+            }
+            .preview-stage {
+                height: auto;
+                padding: 12px 10px 30px;
+            }
+        }
+    </style>
 </head>
-<body onload="setInitialValues()">
-    
-    <div class="form-section">
-        <h2>กรอกข้อมูลสถานการณ์ฝุ่น PM2.5</h2>
-        
-        <label>พื้นที่: 
-            <select id="areaSelector" onchange="toggleAreaInput()">
-                <option value="">-- เลือกพื้นที่ --</option>
-                <option value="ต.มาบตาพุด/ต.ห้วยโป่ง">ต.มาบตาพุด/ต.ห้วยโป่ง</option>
-                <option value="manual">ระบุเอง</option>
-            </select>
-        </label><br><br>
-        
-        <div id="manualAreaContainer" style="display:none; margin-top: 5px;">
-            <label>ระบุพื้นที่อื่น: <input id="manualAreaInput" type="text" placeholder="พิมพ์ชื่อพื้นที่"></label>
-        </div>
-        <br>
-        <label>วันที่: <input id="date" type="date"></label><br><br>
-        <label>เวลา: 
-          ชั่วโมง <input id="hour" type="number" min="0" max="23" style="width:60px"> 
-          นาที <input id="minute" type="number" min="0" max="59" style="width:60px">
-        </label>
+<body>
 
-        <h3>สถานีศูนย์วิจัยพืชไร่ ต.ห้วยโป่ง</h3>
-        <label>ค่า PM2.5 : <input id="pm1" type="number" placeholder="ใส่ค่าตัวเลข"></label><br><br>
-
-        <h3>สถานีศูนย์ราชการ ต.เนินพระ</h3>
-        <label>ค่า PM2.5 : <input id="pm2" type="number" placeholder="ใส่ค่าตัวเลข"></label><br><br>
-
-        <button onclick="generateReport()">สร้างรายงาน</button> 
-        <button onclick="downloadImage()">📸 บันทึกเป็นภาพ</button> 
-    </div>
-
-   <div id="report" class="infographic a4" style="display:none;">
-        
-        <div class="header-group">
-            <img src="assets/logo.hrh.png" alt="Logo HRH" class="logo-hrh">
-            <img src="assets/logo.occ.png" alt="Logo OCC" class="logo-occ">
-            <div class="header-text">
-                โรงพยาบาลเฉลิมพระเกียรติสมเด็จพระเทพรัตนราชสุดาฯ<br>
-                สยามบรมราชกุมารี ระยอง
+    <!-- TOP TOOLBAR (Single Clean Row) -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="brand">
+                <div class="brand-badge">PM</div>
+                <div>
+                    <div class="brand-title">PM2.5 Studio</div>
+                    <div class="brand-sub">ระบบสร้างและปรับแต่งรายงานสถานการณ์ฝุ่น PM2.5</div>
+                </div>
             </div>
+            <div class="topbar-divider"></div>
+            <button class="btn btn-sm" id="btnUndo" onclick="undo()" disabled title="เลิกทำ (Ctrl+Z)">↩</button>
+            <button class="btn btn-sm" id="btnRedo" onclick="redo()" disabled title="ทำซ้ำ (Ctrl+Y)">↪</button>
         </div>
+        <div class="toolbar-actions">
+            <div class="dropdown-wrap">
+                <button class="btn btn-sm" id="btnFileMenu" onclick="toggleFileMenu(event)">📁 ไฟล์ ▾</button>
+                <div class="dropdown-menu" id="fileDropdownMenu">
+                    <button type="button" class="dropdown-item" onclick="closeFileMenu(); exportTemplateJSON()">💾 บันทึก Template (.json)</button>
+                    <button type="button" class="dropdown-item" onclick="closeFileMenu(); document.getElementById('importJsonInput').click()">📂 โหลด Template (.json)</button>
+                    <button type="button" class="dropdown-item danger" onclick="closeFileMenu(); resetToDefault()">↺ รีเซ็ตค่าเริ่มต้นทั้งหมด</button>
+                </div>
+            </div>
+            <input type="file" id="importJsonInput" accept=".json" style="display:none" onchange="importTemplateJSON(event)">
+            <button class="btn btn-primary btn-sm" id="btnCopyImg" onclick="copyImage()">📋 คัดลอก</button>
+            <button class="btn btn-success btn-sm" id="btnDownloadImg" onclick="downloadImage()">📸 บันทึกภาพ</button>
+        </div>
+    </header>
 
-        <h2>รายงานสถานการณ์ฝุ่น PM <span style="font-size: 0.7em; vertical-align: sub;">2.5</span></h2>
-        
-        <div id="areaValue"></div>
-        <div id="dateValue"></div>
-        <div id="timeValue"></div>
+    <!-- MAIN STUDIO WORKSPACE -->
+    <div class="workspace">
+        <!-- LEFT EDITOR SIDEBAR -->
+        <aside class="editor-panel">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="data" onclick="switchTab('data')">📊 ข้อมูล</button>
+                <button class="tab-btn" data-tab="layout" onclick="switchTab('layout')">🧩 โครงสร้าง</button>
+                <button class="tab-btn" data-tab="media" onclick="switchTab('media')">🖼️ ข้อความ/รูป</button>
+                <button class="tab-btn" data-tab="theme" onclick="switchTab('theme')">🎨 ธีม/สี</button>
+            </div>
 
-        <div id="trendSummary"></div> 
+            <div class="tab-content-wrap">
+                <!-- TAB 1: DATA -->
+                <div id="tab-data" class="tab-pane active">
+                    <div class="section-card">
+                        <div class="section-title">📍 พื้นที่ วันที่ และเวลา</div>
+                        <div class="field">
+                            <label>พื้นที่รายงาน</label>
+                            <select id="areaSelector" onchange="onAreaSelectorChange()">
+                                <option value="ต.มาบตาพุด/ต.ห้วยโป่ง">ต.มาบตาพุด/ต.ห้วยโป่ง</option>
+                                <option value="อ.เมืองระยอง">อ.เมืองระยอง</option>
+                                <option value="จ.ระยอง">จ.ระยอง</option>
+                                <option value="manual">ระบุเอง...</option>
+                            </select>
+                        </div>
+                        <div class="field" id="manualAreaWrap" style="display:none;">
+                            <label>ระบุชื่อพื้นที่เอง</label>
+                            <input type="text" id="manualAreaInput" placeholder="พิมพ์ชื่อพื้นที่ เช่น อ.บ้านฉาง" oninput="updateState('manualArea', this.value)">
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>วันที่</label>
+                                <input type="date" id="dateInput" onchange="updateState('date', this.value)">
+                            </div>
+                            <div class="field">
+                                <label>เวลา (ชม. : นาที)</label>
+                                <div class="field-row" style="gap:5px;">
+                                    <input type="number" id="hourInput" min="0" max="23" placeholder="08" style="padding:7px 4px; text-align:center;" oninput="updateState('hour', this.value)">
+                                    <input type="number" id="minuteInput" min="0" max="59" placeholder="00" style="padding:7px 4px; text-align:center;" oninput="updateState('minute', this.value)">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chip-row">
+                            <button type="button" class="chip" onclick="setQuickToday()">📅 วันนี้</button>
+                            <button type="button" class="chip" onclick="setQuickTime('08','00')">⏰ 08:00 น.</button>
+                            <button type="button" class="chip" onclick="setQuickTime('12','00')">⏰ 12:00 น.</button>
+                            <button type="button" class="chip" onclick="setQuickNow()">🕒 เวลาปัจจุบัน</button>
+                        </div>
+                    </div>
 
-        <div class="main-content">
-            
-            <div id="stations" class="stations">
+                    <div class="section-card">
+                        <div class="section-title">
+                            <span>📡 สถานีตรวจวัด PM2.5</span>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="addStation()">+ เพิ่มสถานี</button>
+                        </div>
+                        <div id="stationsEditorList"></div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-title">
+                            <span>📈 สรุปแนวโน้ม / หมายเหตุ</span>
+                            <label class="switch">
+                                <input type="checkbox" id="showTrendToggle" onchange="updateState('showTrend', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="field">
+                            <input type="text" id="trendTextInput" placeholder="เช่น แนวโน้มลดลงจากเมื่อวาน กลุ่มเสี่ยงควรเฝ้าระวัง" oninput="updateState('trendText', this.value)">
+                            <div class="chip-row">
+                                <button type="button" class="chip" onclick="setTrendPreset('แนวโน้มค่าฝุ่นลดลงจากเมื่อวาน อยู่ในเกณฑ์เฝ้าระวัง')">📉 แนวโน้มลดลง</button>
+                                <button type="button" class="chip" onclick="setTrendPreset('แนวโน้มค่าฝุ่นเพิ่มสูงขึ้น ประชาชนกลุ่มเสี่ยงควรสวมหน้ากากป้องกัน')">📈 แนวโน้มเพิ่มขึ้น</button>
+                                <button type="button" class="chip" onclick="setTrendPreset('คุณภาพอากาศอยู่ในเกณฑ์ดี สามารถทำกิจกรรมกลางแจ้งได้ตามปกติ')">✅ ปกติ/ดี</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-            <div class="right-sidebar">
-                <img src="assets/Clinic_pic.png" alt="Clinic Pic" class="top-pic">
+                <!-- TAB 2: LAYOUT -->
+                <div id="tab-layout" class="tab-pane">
+                    <div class="section-card">
+                        <div class="section-title">📐 ขนาดและสัดส่วนรายงาน</div>
+                        <div class="field-row" style="margin-bottom:8px;">
+                            <button type="button" class="btn btn-sm" id="btnOrientPort" onclick="setCanvasSize('a4')">📄 แนวตั้ง (A4)</button>
+                            <button type="button" class="btn btn-sm" id="btnOrientLand" onclick="setCanvasSize('a4-land')">🖼️ แนวนอน (A4)</button>
+                        </div>
+                        <div class="field">
+                            <select id="canvasSizeSelect" onchange="setCanvasSize(this.value)">
+                                <option value="a4">A4 แนวตั้ง (794 × 1123 px — พิมพ์/รายงาน)</option>
+                                <option value="a4-land">A4 แนวนอน (1123 × 794 px — รายงานแนวนอน)</option>
+                                <option value="16x9">ไวด์สกรีน 16:9 แนวนอน (1280 × 720 px — ทีวี/สไลด์)</option>
+                                <option value="4x5">แนวตั้ง 4:5 (800 × 1000 px — Facebook / LINE)</option>
+                                <option value="1x1">จัตุรัส 1:1 (800 × 800 px — โพสต์โซเชียล)</option>
+                                <option value="auto">ความสูงอัตโนมัติ (พอดีกับเนื้อหา)</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <div class="range-header">
+                                <span>ขนาดตัวอักษรรวม</span>
+                                <span class="range-val" id="fontScaleVal">100%</span>
+                            </div>
+                            <input type="range" id="fontScaleRange" min="80" max="115" value="100" oninput="updateState('fontScale', Number(this.value))">
+                        </div>
+                        <div class="field">
+                            <div class="range-header">
+                                <span>ความกว้างคอลัมน์สถานี (เมื่อมีโปสเตอร์ขวา)</span>
+                                <span class="range-val" id="stationsWidthVal">55%</span>
+                            </div>
+                            <input type="range" id="stationsWidthRange" min="42" max="70" value="55" oninput="updateState('stationsWidth', Number(this.value))">
+                        </div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-title">
+                            <span>👁️ เปิด/ปิดองค์ประกอบในรายงาน</span>
+                            <button type="button" class="btn btn-sm" onclick="restoreAllHidden()">👁️ แสดงทั้งหมด</button>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">ส่วนหัวทั้งหมด (โลโก้ + ชื่อ รพ.)</span>
+                            <label class="switch"><input type="checkbox" id="toggleHeader" onchange="updateState('showHeader', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">ชื่อหน่วยงาน / โรงพยาบาล</span>
+                            <label class="switch"><input type="checkbox" id="toggleOrgBox" onchange="updateState('showOrgBox', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">แถบหัวข้อหลัก (PM2.5)</span>
+                            <label class="switch"><input type="checkbox" id="toggleTitle" onchange="updateState('showTitle', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">ป้ายพื้นที่</span>
+                            <label class="switch"><input type="checkbox" id="toggleAreaBadge" onchange="updateState('showAreaBadge', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">ป้ายวันที่</span>
+                            <label class="switch"><input type="checkbox" id="toggleDateBadge" onchange="updateState('showDateBadge', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">ป้ายเวลา</span>
+                            <label class="switch"><input type="checkbox" id="toggleTimeBadge" onchange="updateState('showTimeBadge', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">กล่องสรุปแนวโน้ม / หมายเหตุ</span>
+                            <label class="switch"><input type="checkbox" id="toggleTrendLayout" onchange="updateState('showTrend', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">รูปโปสเตอร์ด้านขวา (คลินิก/ความรู้)</span>
+                            <label class="switch"><input type="checkbox" id="toggleSidebar" onchange="updateState('showSidebar', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">แบนเนอร์วิธีป้องกันฝุ่น</span>
+                            <label class="switch"><input type="checkbox" id="toggleBanner" onchange="updateState('showBanner', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">ตารางคำแนะนำสุขภาพ</span>
+                            <label class="switch"><input type="checkbox" id="toggleTable" onchange="updateState('showTable', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">แถบข้อมูลติดต่อด้านล่าง (Footer)</span>
+                            <label class="switch"><input type="checkbox" id="toggleFooter" onchange="updateState('showFooter', this.checked)"><span class="slider"></span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: TEXT & MEDIA -->
+                <div id="tab-media" class="tab-pane">
+                    <div class="section-card" style="background:#f5f3ff; border-color:#ddd6fe;">
+                        <div class="section-title" style="color:#5b21b6;">✨ เพิ่มรูป / โลโก้ / ข้อความอิสระ (ไม่จำกัด)</div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('addCustomImageInput').click()">🖼️ + เพิ่มรูป / โลโก้</button>
+                            <button type="button" class="btn btn-sm" onclick="addCustomText()">🔤 + เพิ่มข้อความอิสระ</button>
+                            <input type="file" id="addCustomImageInput" accept="image/*" multiple style="display:none" onchange="handleAddCustomImages(event)">
+                        </div>
+                        <div id="customItemsEditorList"></div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-title">✏️ ข้อความหัวเรื่องและข้อมูลติดต่อ</div>
+                        <div class="field">
+                            <label>ชื่อหน่วยงาน บรรทัดที่ 1</label>
+                            <input type="text" id="orgLine1Input" oninput="updateState('orgLine1', this.value)">
+                        </div>
+                        <div class="field">
+                            <label>ชื่อหน่วยงาน บรรทัดที่ 2</label>
+                            <input type="text" id="orgLine2Input" oninput="updateState('orgLine2', this.value)">
+                        </div>
+                        <div class="field">
+                            <label>หัวข้อรายงานหลัก</label>
+                            <input type="text" id="reportTitleInput" oninput="updateState('reportTitle', this.value)">
+                        </div>
+                        <div class="field">
+                            <label>ข้อความติดต่อด้านล่าง (ขึ้นบรรทัดใหม่ได้)</label>
+                            <textarea id="footerTextInput" oninput="updateState('footerText', this.value)"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-title">🏥 โลโก้หน่วยงาน</div>
+                        <div class="toggle-row">
+                            <span class="toggle-label">แสดงโลโก้ซ้าย (รพ.)</span>
+                            <label class="switch"><input type="checkbox" id="toggleLogoLeft" onchange="updateState('showLogoLeft', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="upload-row">
+                            <button type="button" class="btn btn-sm" onclick="document.getElementById('uploadLogoLeft').click()">📁 เปลี่ยนโลโก้ซ้าย</button>
+                            <button type="button" class="btn btn-sm" onclick="updateState('logoLeftSrc', DEFAULT_STATE.logoLeftSrc)">ค่าเดิม</button>
+                            <input type="file" id="uploadLogoLeft" accept="image/*" onchange="handleImageUpload(event, 'logoLeftSrc')">
+                        </div>
+                        <div class="toggle-row" style="margin-top:8px;">
+                            <span class="toggle-label">แสดงโลโก้ขวา (กลุ่มงาน)</span>
+                            <label class="switch"><input type="checkbox" id="toggleLogoRight" onchange="updateState('showLogoRight', this.checked)"><span class="slider"></span></label>
+                        </div>
+                        <div class="upload-row">
+                            <button type="button" class="btn btn-sm" onclick="document.getElementById('uploadLogoRight').click()">📁 เปลี่ยนโลโก้ขวา</button>
+                            <button type="button" class="btn btn-sm" onclick="updateState('logoRightSrc', DEFAULT_STATE.logoRightSrc)">ค่าเดิม</button>
+                            <input type="file" id="uploadLogoRight" accept="image/*" onchange="handleImageUpload(event, 'logoRightSrc')">
+                        </div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-title">🖼️ รูปภาพประกอบในรายงาน</div>
+                        <div class="field">
+                            <label>โปสเตอร์ด้านขวา</label>
+                            <select id="sidebarPresetSelect" onchange="onImagePresetChange('sidebarImgSrc', this.value)">
+                                <option value="assets/Clinic_pic.png">คลินิกมลพิษทางอากาศ (Clinic_pic.png)</option>
+                                <option value="assets/8medthod.png">8 วิธีป้องกันตัวเอง (8medthod.png)</option>
+                                <option value="assets/PM_pic.png">PM2.5 คืออะไร (PM_pic.png)</option>
+                                <option value="custom">รูปที่อัปโหลดเอง</option>
+                            </select>
+                            <div class="upload-row">
+                                <button type="button" class="btn btn-sm" onclick="document.getElementById('uploadSidebarImg').click()">📁 อัปโหลดโปสเตอร์ใหม่</button>
+                                <input type="file" id="uploadSidebarImg" accept="image/*" onchange="handleImageUpload(event, 'sidebarImgSrc', 'sidebarPresetSelect')">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <div class="range-header">
+                                <span>ความสูงสูงสุดของโปสเตอร์ขวา</span>
+                                <span class="range-val" id="sidebarHeightVal">410 px</span>
+                            </div>
+                            <input type="range" id="sidebarHeightRange" min="240" max="540" value="410" oninput="updateState('sidebarMaxHeight', Number(this.value))">
+                        </div>
+
+                        <div class="field" style="margin-top:12px;">
+                            <label>แบนเนอร์วิธีป้องกันฝุ่น</label>
+                            <div class="upload-row">
+                                <button type="button" class="btn btn-sm" onclick="document.getElementById('uploadBannerImg').click()">📁 เปลี่ยนภาพแบนเนอร์</button>
+                                <button type="button" class="btn btn-sm" onclick="updateState('bannerImgSrc', DEFAULT_STATE.bannerImgSrc)">ค่าเดิม (5 วิธี)</button>
+                                <input type="file" id="uploadBannerImg" accept="image/*" onchange="handleImageUpload(event, 'bannerImgSrc')">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <div class="range-header">
+                                <span>ความสูงแบนเนอร์</span>
+                                <span class="range-val" id="bannerHeightVal">82 px</span>
+                            </div>
+                            <input type="range" id="bannerHeightRange" min="50" max="150" value="82" oninput="updateState('bannerMaxHeight', Number(this.value))">
+                        </div>
+
+                        <div class="field" style="margin-top:12px;">
+                            <label>ตารางคำแนะนำสุขภาพ</label>
+                            <div class="upload-row">
+                                <button type="button" class="btn btn-sm" onclick="document.getElementById('uploadTableImg').click()">📁 เปลี่ยนภาพตาราง</button>
+                                <button type="button" class="btn btn-sm" onclick="updateState('tableImgSrc', DEFAULT_STATE.tableImgSrc)">ค่าเดิม</button>
+                                <input type="file" id="uploadTableImg" accept="image/*" onchange="handleImageUpload(event, 'tableImgSrc')">
+                            </div>
+                        </div>
+                        <div class="field">
+                            <div class="range-header">
+                                <span>ความสูงสูงสุดของตาราง</span>
+                                <span class="range-val" id="tableHeightVal">295 px</span>
+                            </div>
+                            <input type="range" id="tableHeightRange" min="180" max="420" value="295" oninput="updateState('tableMaxHeight', Number(this.value))">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: THEME & STYLE -->
+                <div id="tab-theme" class="tab-pane">
+                    <div class="section-card">
+                        <div class="section-title">✨ ธีมสีสำเร็จรูป</div>
+                        <div class="theme-grid">
+                            <button type="button" class="theme-card" data-theme="classic" onclick="applyThemePreset('classic')">
+                                <div class="theme-swatch" style="background: linear-gradient(90deg,#4caf50,#ffeb3b,#ff9800,#f44336,#9c27b0);"></div>
+                                <div class="theme-name">คลาสสิก (ต้นฉบับ)</div>
+                            </button>
+                            <button type="button" class="theme-card" data-theme="medical" onclick="applyThemePreset('medical')">
+                                <div class="theme-swatch" style="background: linear-gradient(90deg,#0284c7,#2563eb);"></div>
+                                <div class="theme-name">การแพทย์ (ฟ้า-น้ำเงิน)</div>
+                            </button>
+                            <button type="button" class="theme-card" data-theme="nature" onclick="applyThemePreset('nature')">
+                                <div class="theme-swatch" style="background: linear-gradient(90deg,#059669,#10b981);"></div>
+                                <div class="theme-name">สิ่งแวดล้อม (เขียว)</div>
+                            </button>
+                            <button type="button" class="theme-card" data-theme="alert" onclick="applyThemePreset('alert')">
+                                <div class="theme-swatch" style="background: linear-gradient(90deg,#1e293b,#ea580c);"></div>
+                                <div class="theme-name">เตือนภัยคมชัด</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-title">🎨 ปรับสีและสไตล์เอง</div>
+                        <div class="field">
+                            <label>สไตล์แถบหัวข้อหลัก</label>
+                            <select id="titleBgModeSelect" onchange="updateState('titleBgMode', this.value)">
+                                <option value="rainbow">แถบสีรุ้ง (Rainbow AQI)</option>
+                                <option value="gradient">ไล่สี 2 สี</option>
+                                <option value="solid">สีพื้นเดี่ยว</option>
+                            </select>
+                        </div>
+                        <div class="field-row-3">
+                            <div class="field">
+                                <label>สีหัวข้อ 1</label>
+                                <button type="button" class="color-swatch-btn" id="titleColor1Input" onclick="openCustomColorPicker(this, 'titleColor1')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                            <div class="field">
+                                <label>สีหัวข้อ 2</label>
+                                <button type="button" class="color-swatch-btn" id="titleColor2Input" onclick="openCustomColorPicker(this, 'titleColor2')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                            <div class="field">
+                                <label>ตัวอักษรหัวข้อ</label>
+                                <button type="button" class="color-swatch-btn" id="titleTextColorInput" onclick="openCustomColorPicker(this, 'titleTextColor')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                        </div>
+
+                        <div class="field-row" style="margin-top:8px;">
+                            <div class="field">
+                                <label>พื้นหลังป้ายวันที่/พื้นที่</label>
+                                <button type="button" class="color-swatch-btn" id="badgeBgInput" onclick="openCustomColorPicker(this, 'badgeBg')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                            <div class="field">
+                                <label>ตัวอักษรป้ายวันที่/พื้นที่</label>
+                                <button type="button" class="color-swatch-btn" id="badgeColorInput" onclick="openCustomColorPicker(this, 'badgeColor')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label>พื้นหลัง Footer</label>
+                                <button type="button" class="color-swatch-btn" id="footerBgInput" onclick="openCustomColorPicker(this, 'footerBg')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                            <div class="field">
+                                <label>ตัวอักษร Footer</label>
+                                <button type="button" class="color-swatch-btn" id="footerColorInput" onclick="openCustomColorPicker(this, 'footerColor')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                        </div>
+
+                        <div class="field" style="margin-top:8px;">
+                            <label>สไตล์การ์ดสถานี</label>
+                            <select id="cardStyleSelect" onchange="updateState('cardStyle', this.value)">
+                                <option value="solid">การ์ดสีเต็มตามระดับ AQI (ต้นฉบับ)</option>
+                                <option value="modern">การ์ดขาวสะอาด ขอบสีด้านซ้าย (โมเดิร์น)</option>
+                            </select>
+                        </div>
+
+                        <div class="toggle-row">
+                            <span class="toggle-label">แสดงอิโมจิบนการ์ดสถานี</span>
+                            <label class="switch"><input type="checkbox" id="toggleEmoji" onchange="updateState('showEmoji', this.checked)"><span class="slider"></span></label>
+                        </div>
+
+                        <div class="field" style="margin-top:8px;">
+                            <div class="range-header">
+                                <span>ความโค้งมุมกล่อง (Border Radius)</span>
+                                <span class="range-val" id="radiusVal">10 px</span>
+                            </div>
+                            <input type="range" id="radiusRange" min="0" max="20" value="10" oninput="updateState('borderRadius', Number(this.value))">
+                        </div>
+                    </div>
+
+                    <div class="section-card">
+                        <div class="section-title">🌄 พื้นหลังกระดาษรายงาน</div>
+                        <div class="field">
+                            <select id="bgModeSelect" onchange="updateState('bgMode', this.value)">
+                                <option value="default">ภาพพื้นหลังเดิม (bg_pm25.jpg)</option>
+                                <option value="solid">สีพื้นเรียบ</option>
+                                <option value="gradient">ไล่สีอ่อน (Soft Gradient)</option>
+                                <option value="custom">ภาพที่อัปโหลดเอง</option>
+                            </select>
+                        </div>
+                        <div class="field-row">
+                            <div class="field">
+                                <label>สีพื้นหลัง 1</label>
+                                <button type="button" class="color-swatch-btn" id="bgColor1Input" onclick="openCustomColorPicker(this, 'bgColor1')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                            <div class="field">
+                                <label>สีพื้นหลัง 2</label>
+                                <button type="button" class="color-swatch-btn" id="bgColor2Input" onclick="openCustomColorPicker(this, 'bgColor2')"><span class="color-swatch-chip"></span></button>
+                            </div>
+                        </div>
+                        <div class="upload-row">
+                            <button type="button" class="btn btn-sm" onclick="document.getElementById('uploadBgImg').click()">📁 อัปโหลดภาพพื้นหลัง</button>
+                            <input type="file" id="uploadBgImg" accept="image/*" onchange="handleImageUpload(event, 'customBgSrc', 'bgModeSelect', 'custom')">
+                        </div>
+                        <div class="field" style="margin-top:8px;">
+                            <div class="range-header">
+                                <span>ฟิล์มขาวทับพื้นหลัง (ช่วยให้ข้อความชัด)</span>
+                                <span class="range-val" id="bgOverlayVal">12%</span>
+                            </div>
+                            <input type="range" id="bgOverlayRange" min="0" max="85" value="12" oninput="updateState('bgOverlay', Number(this.value))">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RIGHT LIVE PREVIEW STAGE -->
+        <main class="preview-stage" id="previewStage">
+            <div class="preview-bar">
+                <div class="preview-bar-group">
+                    <div class="mode-controls">
+                        <button type="button" class="mode-btn active" id="btnModeAuto" onclick="setLayoutMode('auto')">📐 อัตโนมัติ</button>
+                        <button type="button" class="mode-btn" id="btnModeFree" onclick="setLayoutMode('freeform')">✋ จัดวางอิสระ</button>
+                    </div>
+                    <div class="freeform-quick-tools" id="freeformHint">
+                        <button type="button" class="btn btn-sm btn-primary" style="padding:3px 8px; font-size:12px;" onclick="document.getElementById('addCustomImageInput').click()">+ รูป/โลโก้</button>
+                        <button type="button" class="btn btn-sm" style="padding:3px 8px; font-size:12px;" onclick="addCustomText()">+ ข้อความ</button>
+                        <button type="button" class="btn btn-sm" style="padding:3px 8px; font-size:12px;" onclick="resetFreeformPositions()" title="จัดเรียงตำแหน่งใหม่">↺ เรียงใหม่</button>
+                    </div>
+                </div>
+                <div class="preview-bar-group">
+                    <div class="preview-info" id="previewDimInfo">A4 • 794×1123 • 50%</div>
+                    <div class="zoom-controls">
+                        <button type="button" class="zoom-btn active" data-zoom="fit" onclick="setPreviewZoom('fit')">พอดีจอ</button>
+                        <button type="button" class="zoom-btn" data-zoom="fit-w" onclick="setPreviewZoom('fit-w')">เต็มกว้าง</button>
+                        <button type="button" class="zoom-btn" data-zoom="1" onclick="setPreviewZoom(1)">100%</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hidden-restore-bar" id="hiddenRestoreBar"></div>
+
+            <div class="preview-scale-box" id="previewScaleBox">
+                <div class="preview-canvas-outer" id="previewZoomWrap">
+                    <!-- EXPORTED REPORT ELEMENT -->
+                <div id="report" class="size-a4">
+                    <div class="report-bg-overlay"></div>
+
+                    <div class="rpt-header" id="rptHeader">
+                        <div class="rpt-logos" id="rptLogos">
+                            <div class="rpt-logo-wrap" id="rptLogoLeftWrap" data-block-id="logo-left" data-block-label="โลโก้ซ้าย">
+                                <img id="rptLogoLeft" src="assets/logo.hrh.png" alt="Logo Left" class="rpt-logo-left">
+                            </div>
+                            <div class="rpt-logo-wrap" id="rptLogoRightWrap" data-block-id="logo-right" data-block-label="โลโก้ขวา">
+                                <img id="rptLogoRight" src="assets/logo.occ.png" alt="Logo Right" class="rpt-logo-right">
+                            </div>
+                        </div>
+                        <div class="rpt-org-box" id="rptOrgBox" data-block-id="org-box" data-block-label="ชื่อหน่วยงาน/รพ.">
+                            <div class="rpt-org-line1" id="rptOrgLine1"></div>
+                            <div class="rpt-org-line2" id="rptOrgLine2"></div>
+                        </div>
+                    </div>
+
+                    <div class="rpt-title-banner" id="rptTitleBanner" data-block-id="title" data-block-label="แถบหัวข้อหลัก"></div>
+
+                    <div class="rpt-meta-group" id="rptMetaGroup">
+                        <div class="rpt-meta-row">
+                            <div class="rpt-badge" id="rptAreaBadge" data-block-id="meta-area" data-block-label="ป้ายพื้นที่"></div>
+                        </div>
+                        <div class="rpt-meta-row">
+                            <div class="rpt-badge" id="rptDateBadge" data-block-id="meta-date" data-block-label="ป้ายวันที่"></div>
+                            <div class="rpt-badge" id="rptTimeBadge" data-block-id="meta-time" data-block-label="ป้ายเวลา"></div>
+                        </div>
+                    </div>
+
+                    <div class="rpt-trend" id="rptTrend" data-block-id="trend" data-block-label="สรุปแนวโน้ม" style="display:none;"></div>
+
+                    <div class="rpt-main" id="rptMain">
+                        <div class="rpt-stations-col" id="rptStations"></div>
+                        <div class="rpt-sidebar-col" id="rptSidebar" data-block-id="sidebar" data-block-label="โปสเตอร์ด้านขวา">
+                            <img id="rptSidebarImg" src="assets/Clinic_pic.png" alt="Poster" class="rpt-sidebar-img">
+                        </div>
+                    </div>
+
+                    <div class="rpt-banner-wrap" id="rptBannerWrap" data-block-id="banner" data-block-label="แบนเนอร์วิธีป้องกัน">
+                        <img id="rptBannerImg" src="assets/5medthod.png" alt="5 วิธีป้องกัน PM2.5" class="rpt-banner-img">
+                    </div>
+
+                    <div class="rpt-table-wrap" id="rptTableWrap" data-block-id="table" data-block-label="ตารางคำแนะนำ">
+                        <img id="rptTableImg" src="assets/advice_table.jpg" alt="คำแนะนำสุขภาพ" class="rpt-table-img">
+                    </div>
+
+                    <div class="rpt-footer" id="rptFooter" data-block-id="footer" data-block-label="แถบข้อมูลติดต่อ"></div>
+
+                    <!-- Custom Added Images / Logos / Freeform Text Layer -->
+                    <div id="rptCustomLayer"></div>
+
+                    <!-- Freeform Selection & Resize Overlay (hidden during PNG export) -->
+                    <div class="ff-overlay" id="freeformOverlay">
+                        <div class="ff-toolbar" id="ffToolbar">
+                            <span id="ffLabel">องค์ประกอบ</span>
+                            <button type="button" class="ff-tb-btn" onclick="changeSelectedLayer(1)" title="นำมาด้านหน้า">⬆ หน้า</button>
+                            <button type="button" class="ff-tb-btn" onclick="changeSelectedLayer(-1)" title="ส่งไปด้านหลัง">⬇ หลัง</button>
+                            <button type="button" class="ff-tb-btn danger" onclick="hideSelectedBlock()" title="ซ่อนองค์ประกอบนี้">✕ ซ่อน</button>
+                        </div>
+                        <div class="ff-handle" data-dir="nw"></div>
+                        <div class="ff-handle" data-dir="n"></div>
+                        <div class="ff-handle" data-dir="ne"></div>
+                        <div class="ff-handle" data-dir="e"></div>
+                        <div class="ff-handle" data-dir="se"></div>
+                        <div class="ff-handle" data-dir="s"></div>
+                        <div class="ff-handle" data-dir="sw"></div>
+                        <div class="ff-handle" data-dir="w"></div>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- BUILT-IN IN-PAGE COLOR PICKER POPOVER -->
+    <div class="color-popover" id="colorPickerPopover">
+        <div class="cp-header">
+            <span class="cp-title">🎨 เลือกสี</span>
+            <button type="button" class="cp-close" onclick="closeCustomColorPicker()">✕</button>
+        </div>
+        <div class="cp-swatches" id="cpSwatches"></div>
+        <div class="cp-sliders">
+            <div class="cp-slider-row">
+                <span>เฉดสี</span>
+                <input type="range" class="cp-hue" id="cpHue" min="0" max="360" value="210" oninput="onColorSliderChange()">
+            </div>
+            <div class="cp-slider-row">
+                <span>ความสด</span>
+                <input type="range" id="cpSat" min="0" max="100" value="80" oninput="onColorSliderChange()">
+            </div>
+            <div class="cp-slider-row">
+                <span>สว่าง</span>
+                <input type="range" id="cpLight" min="0" max="100" value="50" oninput="onColorSliderChange()">
             </div>
         </div>
-        
-        <img src="assets/5medthod.png" alt="5 วิธีป้องกัน PM2.5" class="advice-img-standalone">
-        
-        <img src="assets/advice_table.jpg" alt="คำแนะนำสุขภาพ" class="advice-table-img-fixed">
-
-        <div id="report-footer-container">
-            <h3 id="contactFooter" style="padding: 6px 10px; background: #e1bee7; border-radius: 6px;">
-                งานพิษวิทยา และเวชศาสตร์สิ่งแวดล้อม กลุ่มงานอาชีวเวชกรรม<br>
-                โทร 038-684444 ต่อ 3106 เบอร์มือถือ 081-7814248
-            </h3>
+        <div class="cp-hex-row">
+            <div class="cp-preview-dot" id="cpPreviewDot"></div>
+            <input type="text" class="cp-hex-input" id="cpHexInput" maxlength="7" placeholder="#000000" oninput="onColorHexInput(this.value)">
         </div>
-        
-    </div> <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    </div>
+
     <script>
-        // --- 1. ฟังก์ชันตั้งค่าเริ่มต้น (Set Default Values) ---
-        function setInitialValues() {
-            // 1. พื้นที่: ตั้งค่า Drop-down
-            document.getElementById("areaSelector").value = "ต.มาบตาพุด/ต.ห้วยโป่ง";
+        const STORAGE_KEY = 'pm25_infographic_studio_v2';
 
-            // 2. เวลา: ตั้งค่าเป็น 08:00 น.
-            document.getElementById("hour").value = "08";
-            document.getElementById("minute").value = "00";
-
-            // 3. วันที่: ตั้งค่าเป็นวันนี้
-            const today = new Date();
-            const yyyy = today.getFullYear();
-            const mm = String(today.getMonth() + 1).padStart(2, '0');
-            const dd = String(today.getDate()).padStart(2, '0');
-            
-            document.getElementById("date").value = `${yyyy}-${mm}-${dd}`;
+        function getTodayISO() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
         }
 
-        // --- 2. ฟังก์ชันควบคุม Dropdown (ระบุเอง) ---
-        function toggleAreaInput() {
-            const selector = document.getElementById("areaSelector");
-            const container = document.getElementById("manualAreaContainer");
-            
-            if (selector.value === "manual") {
-                container.style.display = "block";
-            } else {
-                container.style.display = "none";
-                document.getElementById("manualAreaInput").value = ""; 
+        const DEFAULT_STATE = {
+            areaPreset: 'ต.มาบตาพุด/ต.ห้วยโป่ง',
+            manualArea: '',
+            date: getTodayISO(),
+            hour: '08',
+            minute: '00',
+            stations: [
+                { id: 'st-1', enabled: true, name: 'ศูนย์วิจัยพืชไร่ ต.ห้วยโป่ง', sub: '', pm: '28.5' },
+                { id: 'st-2', enabled: true, name: 'ศูนย์ราชการ ต.เนินพระ', sub: '', pm: '42.0' }
+            ],
+            showTrend: false,
+            trendText: 'แนวโน้มค่าฝุ่นลดลงจากเมื่อวาน กลุ่มเสี่ยงควรเฝ้าระวัง',
+
+            canvasSize: 'a4',
+            fontScale: 100,
+            stationsWidth: 55,
+
+            showHeader: true,
+            showOrgBox: true,
+            showTitle: true,
+            showMeta: true,
+            showAreaBadge: true,
+            showDateBadge: true,
+            showTimeBadge: true,
+            showSidebar: true,
+            showBanner: true,
+            showTable: true,
+            showFooter: true,
+
+            orgLine1: 'โรงพยาบาลเฉลิมพระเกียรติสมเด็จพระเทพรัตนราชสุดาฯ',
+            orgLine2: 'สยามบรมราชกุมารี ระยอง',
+            reportTitle: 'รายงานสถานการณ์ฝุ่น PM2.5',
+            footerText: 'งานพิษวิทยา และเวชศาสตร์สิ่งแวดล้อม กลุ่มงานอาชีวเวชกรรม\nโทร 038-684444 ต่อ 3106 เบอร์มือถือ 081-7814248',
+
+            showLogoLeft: true,
+            showLogoRight: true,
+            logoLeftSrc: 'assets/logo.hrh.png',
+            logoRightSrc: 'assets/logo.occ.png',
+
+            sidebarImgSrc: 'assets/Clinic_pic.png',
+            sidebarMaxHeight: 410,
+            bannerImgSrc: 'assets/5medthod.png',
+            bannerMaxHeight: 82,
+            tableImgSrc: 'assets/advice_table.jpg',
+            tableMaxHeight: 295,
+
+            themePreset: 'classic',
+            titleBgMode: 'rainbow',
+            titleColor1: '#0284c7',
+            titleColor2: '#2563eb',
+            titleTextColor: '#000000',
+            badgeBg: '#e1bee7',
+            badgeColor: '#4a148c',
+            footerBg: '#e1bee7',
+            footerColor: '#1e1b4b',
+            cardStyle: 'solid',
+            showEmoji: true,
+            borderRadius: 10,
+
+            bgMode: 'default',
+            bgColor1: '#f0f9ff',
+            bgColor2: '#e0f2fe',
+            customBgSrc: '',
+            bgOverlay: 12,
+
+            layoutMode: 'auto',
+            freeformHeight: 1180,
+            freeformLayout: {},
+            customItems: []
+        };
+
+        const THEME_PRESETS = {
+            classic: {
+                titleBgMode: 'rainbow',
+                titleColor1: '#4caf50',
+                titleColor2: '#9c27b0',
+                titleTextColor: '#000000',
+                badgeBg: '#e1bee7',
+                badgeColor: '#4a148c',
+                footerBg: '#e1bee7',
+                footerColor: '#1e1b4b',
+                cardStyle: 'solid',
+                bgOverlay: 12
+            },
+            medical: {
+                titleBgMode: 'gradient',
+                titleColor1: '#0284c7',
+                titleColor2: '#1d4ed8',
+                titleTextColor: '#ffffff',
+                badgeBg: '#e0f2fe',
+                badgeColor: '#0c4a6e',
+                footerBg: '#0c4a6e',
+                footerColor: '#ffffff',
+                cardStyle: 'modern',
+                bgOverlay: 30
+            },
+            nature: {
+                titleBgMode: 'gradient',
+                titleColor1: '#059669',
+                titleColor2: '#0d9488',
+                titleTextColor: '#ffffff',
+                badgeBg: '#d1fae5',
+                badgeColor: '#065f46',
+                footerBg: '#065f46',
+                footerColor: '#ffffff',
+                cardStyle: 'modern',
+                bgOverlay: 28
+            },
+            alert: {
+                titleBgMode: 'gradient',
+                titleColor1: '#1e293b',
+                titleColor2: '#ea580c',
+                titleTextColor: '#ffffff',
+                badgeBg: '#ffedd5',
+                badgeColor: '#9a3412',
+                footerBg: '#1e293b',
+                footerColor: '#ffffff',
+                cardStyle: 'solid',
+                bgOverlay: 22
+            }
+        };
+
+        let state = loadState();
+        let currentZoom = 'fit';
+        let currentScale = 1;
+        let selectedBlockId = null;
+
+        // --- UNDO / REDO HISTORY ---
+        const MAX_HISTORY = 40;
+        let undoStack = [];
+        let redoStack = [];
+        let isRestoringHistory = false;
+        let lastHistorySnapshot = JSON.stringify(state);
+
+        function pushHistory() {
+            if (isRestoringHistory) return;
+            const snap = JSON.stringify(state);
+            if (snap === lastHistorySnapshot) return;
+            undoStack.push(lastHistorySnapshot);
+            if (undoStack.length > MAX_HISTORY) undoStack.shift();
+            lastHistorySnapshot = snap;
+            redoStack = [];
+            updateUndoRedoButtons();
+        }
+
+        function updateUndoRedoButtons() {
+            const btnU = document.getElementById('btnUndo');
+            const btnR = document.getElementById('btnRedo');
+            if (btnU) btnU.disabled = undoStack.length === 0;
+            if (btnR) btnR.disabled = redoStack.length === 0;
+        }
+
+        function undo() {
+            if (undoStack.length === 0) return;
+            isRestoringHistory = true;
+            redoStack.push(JSON.stringify(state));
+            const prev = undoStack.pop();
+            state = JSON.parse(prev);
+            lastHistorySnapshot = prev;
+            saveState();
+            syncControlsFromState();
+            renderReport();
+            isRestoringHistory = false;
+            updateUndoRedoButtons();
+            showToast('↩ เลิกทำแล้ว');
+        }
+
+        function redo() {
+            if (redoStack.length === 0) return;
+            isRestoringHistory = true;
+            undoStack.push(JSON.stringify(state));
+            const next = redoStack.pop();
+            state = JSON.parse(next);
+            lastHistorySnapshot = next;
+            saveState();
+            syncControlsFromState();
+            renderReport();
+            isRestoringHistory = false;
+            updateUndoRedoButtons();
+            showToast('↪ ทำซ้ำแล้ว');
+        }
+
+        const BLOCK_TOGGLE_MAP = {
+            'logo-left': 'showLogoLeft',
+            'logo-right': 'showLogoRight',
+            'org-box': 'showOrgBox',
+            title: 'showTitle',
+            'meta-area': 'showAreaBadge',
+            'meta-date': 'showDateBadge',
+            'meta-time': 'showTimeBadge',
+            trend: 'showTrend',
+            sidebar: 'showSidebar',
+            banner: 'showBanner',
+            table: 'showTable',
+            footer: 'showFooter'
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_STATE);
+                const parsed = JSON.parse(raw);
+                return {
+                    ...structuredClone(DEFAULT_STATE),
+                    ...parsed,
+                    date: parsed.date || getTodayISO(),
+                    stations: Array.isArray(parsed.stations) && parsed.stations.length
+                        ? parsed.stations
+                        : structuredClone(DEFAULT_STATE.stations)
+                };
+            } catch {
+                return structuredClone(DEFAULT_STATE);
             }
         }
 
-        // --- 3. ฟังก์ชันกำหนดระดับ PM2.5 และสี (พร้อม Contrast สูงสุด) ---
-        function getLevel(pm) {
-            // กำหนดสีตัวอักษร (color) และสีพื้นหลัง (bgColor) 
-            if (pm <= 15) return {text:"ดีมาก 😃", class:"good", color: "#0D47A1", bgColor: "#E3F2FD"}; // สีฟ้าเข้ม/พื้นหลังฟ้าจาง
-            
-            if (pm <= 25) return {text:"ดี 🙂", class:"moderate", color: "#388E3C", bgColor: "#E8F5E9"}; // สีเขียวเข้ม/พื้นหลังเขียวจาง
-            
-            // ปานกลาง: ใช้ Text Stroke ใน CSS ช่วยเพิ่ม Contrast 
-            if (pm <= 37.5) return {text:"ปานกลาง 😐", class:"unhealthy", color: "#FFC107", bgColor: "#FFFDE7"}; 
-            
-            if (pm <= 75) return {text:"เริ่มมีผลกระทบต่อสุขภาพ 😫", class:"very-unhealthy", color: "#E65100", bgColor: "#FFF3E0"}; // สีส้มเข้ม/พื้นหลังส้มจาง
-            
-            return {text:"มีผลกระทบต่อสุขภาพ 😡", class:"hazardous", color: "#D32F2F", bgColor: "#FFEBEE"}; // สีแดงเข้ม/พื้นหลังแดงจาง
+        function saveState(recordHistory = true) {
+            if (recordHistory) pushHistory();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                // If custom uploaded data URLs exceed localStorage quota, save without large data URLs
+                try {
+                    const slim = { ...state };
+                    ['logoLeftSrc', 'logoRightSrc', 'sidebarImgSrc', 'bannerImgSrc', 'tableImgSrc', 'customBgSrc'].forEach(k => {
+                        if (typeof slim[k] === 'string' && slim[k].startsWith('data:')) {
+                            slim[k] = DEFAULT_STATE[k];
+                        }
+                    });
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+                } catch {}
+            }
         }
 
-        // --- 4. ฟังก์ชันหลัก: สร้างรายงาน ---
-        function generateReport() {
-            // ดึงค่าพื้นที่
-            let areaValue = document.getElementById("areaSelector").value;
-            if (areaValue === "manual") {
-                areaValue = document.getElementById("manualAreaInput").value;
+        function updateState(key, value) {
+            state[key] = value;
+            if (key === 'showTrend') {
+                document.getElementById('showTrendToggle').checked = value;
+                document.getElementById('toggleTrendLayout').checked = value;
             }
-            document.getElementById("areaValue").innerText = "พื้นที่: " + areaValue;
-            
-            // ดึงค่าวันที่
-            const dateInput = document.getElementById("date").value;
-            if (dateInput) {
-                const dateObj = new Date(dateInput);
-                const days = ["วันอาทิตย์","วันจันทร์","วันอังคาร","วันพุธ","วันพฤหัสบดี","วันศุกร์","วันเสาร์"];
-                const months = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน",
-                                "กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
-                
-                const dayName = days[dateObj.getDay()];
-                const day = dateObj.getDate();
-                const monthName = months[dateObj.getMonth()];
-                const yearBE = dateObj.getFullYear() + 543;
-
-                document.getElementById("dateValue").innerText = `${dayName} ที่ ${day} ${monthName} ${yearBE}`;
+            if ((key === 'titleColor1' || key === 'titleColor2') && state.titleBgMode === 'rainbow') {
+                state.titleBgMode = 'gradient';
+                document.getElementById('titleBgModeSelect').value = 'gradient';
             }
-
-            // ดึงค่าเวลา
-            const hour = document.getElementById("hour").value;
-            const minute = document.getElementById("minute").value;
-            if (hour !== "" && minute !== "") {
-                document.getElementById("timeValue").innerText = `เวลา: ${hour.padStart(2,'0')}:${minute.padStart(2,'0')} น.`;
+            if ((key === 'bgColor1' || key === 'bgColor2') && state.bgMode === 'default') {
+                state.bgMode = 'gradient';
+                document.getElementById('bgModeSelect').value = 'gradient';
             }
+            saveState();
+            renderReport();
+            updateRangeLabels();
+        }
 
-            const stationNames = [
-                "จุดตรวจวัด: ศูนย์วิจัยพืชไร่ ต.ห้วยโป่ง",
-                "จุดตรวจวัด: ศูนย์ราชการ ต.เนินพระ"
+        // --- FILE DROPDOWN MENU ---
+        function toggleFileMenu(e) {
+            e.stopPropagation();
+            document.getElementById('fileDropdownMenu').classList.toggle('open');
+        }
+
+        function closeFileMenu() {
+            document.getElementById('fileDropdownMenu').classList.remove('open');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.dropdown-wrap')) closeFileMenu();
+        });
+
+        // --- CANVAS SIZE & ORIENTATION ---
+        const CANVAS_DIMS = {
+            a4: { w: 794, h: 1123, label: 'A4 แนวตั้ง' },
+            'a4-land': { w: 1123, h: 794, label: 'A4 แนวนอน' },
+            '16x9': { w: 1280, h: 720, label: '16:9 แนวนอน' },
+            '4x5': { w: 800, h: 1000, label: '4:5 แนวตั้ง' },
+            '1x1': { w: 800, h: 800, label: '1:1 จัตุรัส' },
+            auto: { w: 794, h: null, label: 'อัตโนมัติ' }
+        };
+
+        function setCanvasSize(sizeKey) {
+            state.canvasSize = sizeKey;
+            document.getElementById('canvasSizeSelect').value = sizeKey;
+            const prevCustom = {};
+            Object.entries(state.freeformLayout || {}).forEach(([k, v]) => {
+                if (k.startsWith('custom-')) prevCustom[k] = v;
+            });
+            state.freeformLayout = prevCustom;
+            if (state.layoutMode === 'freeform') {
+                const report = document.getElementById('report');
+                report.className = 'size-' + sizeKey;
+                snapshotAutoLayout();
+            }
+            saveState();
+            renderReport();
+            showToast('เปลี่ยนขนาดกระดาษเป็น ' + (CANVAS_DIMS[sizeKey]?.label || sizeKey));
+        }
+
+        // --- TAB SWITCHING ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tabId);
+            });
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.toggle('active', pane.id === 'tab-' + tabId);
+            });
+        }
+
+        // --- QUICK HELPERS ---
+        function onAreaSelectorChange() {
+            const val = document.getElementById('areaSelector').value;
+            state.areaPreset = val;
+            document.getElementById('manualAreaWrap').style.display = val === 'manual' ? 'block' : 'none';
+            saveState();
+            renderReport();
+        }
+
+        function setQuickToday() {
+            const today = getTodayISO();
+            document.getElementById('dateInput').value = today;
+            updateState('date', today);
+        }
+
+        function setQuickTime(h, m) {
+            document.getElementById('hourInput').value = h;
+            document.getElementById('minuteInput').value = m;
+            state.hour = h;
+            state.minute = m;
+            saveState();
+            renderReport();
+        }
+
+        function setQuickNow() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            setQuickTime(h, m);
+        }
+
+        function setTrendPreset(text) {
+            state.showTrend = true;
+            state.trendText = text;
+            document.getElementById('showTrendToggle').checked = true;
+            document.getElementById('toggleTrendLayout').checked = true;
+            document.getElementById('trendTextInput').value = text;
+            saveState();
+            renderReport();
+        }
+
+        // --- DYNAMIC STATIONS MANAGER ---
+        function renderStationsEditor() {
+            const container = document.getElementById('stationsEditorList');
+            container.innerHTML = '';
+
+            state.stations.forEach((st, idx) => {
+                const item = document.createElement('div');
+                item.className = 'station-editor-item' + (st.enabled ? '' : ' disabled');
+                item.innerHTML = `
+                    <div class="station-editor-head">
+                        <span class="station-badge-num">สถานีที่ ${idx + 1}</span>
+                        <div class="station-actions">
+                            <label class="switch" title="เปิด/ปิดการแสดงสถานีนี้">
+                                <input type="checkbox" ${st.enabled ? 'checked' : ''} onchange="updateStation(${idx}, 'enabled', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                            <button type="button" class="btn btn-icon" title="เลื่อนขึ้น" ${idx === 0 ? 'disabled' : ''} onclick="moveStation(${idx}, -1)">↑</button>
+                            <button type="button" class="btn btn-icon" title="เลื่อนลง" ${idx === state.stations.length - 1 ? 'disabled' : ''} onclick="moveStation(${idx}, 1)">↓</button>
+                            <button type="button" class="btn btn-icon btn-danger-ghost" title="ลบสถานี" ${state.stations.length <= 1 ? 'disabled' : ''} onclick="removeStation(${idx})">✕</button>
+                        </div>
+                    </div>
+                    <div class="station-pm-row">
+                        <div class="field" style="margin:0;">
+                            <label>ชื่อจุดตรวจวัด</label>
+                            <input type="text" value="${escapeAttr(st.name)}" placeholder="ระบุชื่อสถานี" oninput="updateStation(${idx}, 'name', this.value)">
+                        </div>
+                        <div class="field" style="margin:0;">
+                            <label>ค่า PM2.5 (µg/m³)</label>
+                            <input type="number" step="0.1" min="0" value="${escapeAttr(st.pm)}" placeholder="เช่น 32.5" oninput="updateStation(${idx}, 'pm', this.value)">
+                        </div>
+                    </div>
+                    <div class="field" style="margin:6px 0 0 0;">
+                        <input type="text" value="${escapeAttr(st.sub || '')}" placeholder="หมายเหตุย่อยของสถานี (ไม่บังคับ)" style="font-size:12.5px; padding:5px 8px;" oninput="updateStation(${idx}, 'sub', this.value)">
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function updateStation(index, field, value) {
+            if (!state.stations[index]) return;
+            state.stations[index][field] = value;
+            if (field === 'enabled') {
+                renderStationsEditor();
+            }
+            saveState();
+            renderReport();
+        }
+
+        function addStation() {
+            state.stations.push({
+                id: 'st-' + Date.now(),
+                enabled: true,
+                name: 'สถานีตรวจวัดใหม่ ' + (state.stations.length + 1),
+                sub: '',
+                pm: '25.0'
+            });
+            saveState();
+            renderStationsEditor();
+            renderReport();
+            showToast('เพิ่มสถานีตรวจวัดแล้ว');
+        }
+
+        function removeStation(index) {
+            if (state.stations.length <= 1) return;
+            state.stations.splice(index, 1);
+            saveState();
+            renderStationsEditor();
+            renderReport();
+        }
+
+        function moveStation(index, dir) {
+            const target = index + dir;
+            if (target < 0 || target >= state.stations.length) return;
+            const [moved] = state.stations.splice(index, 1);
+            state.stations.splice(target, 0, moved);
+            saveState();
+            renderStationsEditor();
+            renderReport();
+        }
+
+        // --- IMAGE UPLOAD & PRESETS ---
+        function onImagePresetChange(stateKey, val) {
+            if (val === 'custom') return;
+            updateState(stateKey, val);
+        }
+
+        function handleImageUpload(event, stateKey, selectId, customSelectVal = 'custom') {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                state[stateKey] = e.target.result;
+                if (selectId) {
+                    const sel = document.getElementById(selectId);
+                    if (sel) sel.value = customSelectVal;
+                    if (selectId === 'bgModeSelect') state.bgMode = 'custom';
+                }
+                saveState();
+                renderReport();
+                showToast('อัปโหลดรูปภาพเรียบร้อยแล้ว');
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        // --- THEME PRESETS ---
+        function applyThemePreset(name) {
+            const preset = THEME_PRESETS[name];
+            if (!preset) return;
+            Object.assign(state, preset, { themePreset: name });
+            syncControlsFromState();
+            saveState();
+            renderReport();
+            showToast('เปลี่ยนธีมเรียบร้อยแล้ว');
+        }
+
+        // --- PM2.5 CLASSIFICATION (Thailand PCD Standard, High Contrast) ---
+        function getPMLevel(pm) {
+            if (pm <= 15) {
+                return { text: 'ดีมาก', emoji: '😃', cls: 'lvl-good', color: '#0d47a1', bgColor: '#e3f2fd' };
+            }
+            if (pm <= 25) {
+                return { text: 'ดี', emoji: '🙂', cls: 'lvl-moderate', color: '#1b5e20', bgColor: '#e8f5e9' };
+            }
+            if (pm <= 37.5) {
+                return { text: 'ปานกลาง', emoji: '😐', cls: 'lvl-unhealthy', color: '#7a5200', bgColor: '#fff8e1' };
+            }
+            if (pm <= 75) {
+                return { text: 'เริ่มมีผลกระทบต่อสุขภาพ', emoji: '😫', cls: 'lvl-very-unhealthy', color: '#bf360c', bgColor: '#fff3e0' };
+            }
+            return { text: 'มีผลกระทบต่อสุขภาพ', emoji: '😡', cls: 'lvl-hazardous', color: '#b71c1c', bgColor: '#ffebee' };
+        }
+
+        function formatThaiDate(isoStr) {
+            if (!isoStr) return '';
+            const parts = isoStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return isoStr;
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+            const days = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+            const months = [
+                'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+                'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
             ];
+            return `${days[d.getDay()]} ที่ ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+        }
 
-            let stationsHTML = "";
-            for (let i = 1; i <= 2; i++) {
-                let name = stationNames[i - 1];
-                let pm = parseFloat(document.getElementById("pm" + i).value);
-                
-                if (!isNaN(pm)) {
-                    let level = getLevel(pm);
-                    
-                    const emoji = level.text.match(/[\u{1F600}-\u{1F64F}]/u)?.[0] || "";
-                    const levelText = level.text.replace(emoji, "").trim();
+        function formatReportTitle(raw) {
+            const safe = escapeHtml(raw || 'รายงานสถานการณ์ฝุ่น PM2.5');
+            return safe.replace(/PM\s*2\.5/gi, 'PM<span style="font-size:0.68em; vertical-align:sub;">2.5</span>');
+        }
 
-                    stationsHTML += `
-                        <div class="station ${level.class}">
-                            <div class="station-name">${name}</div>
-                            <div class="pm-highlight">ค่า PM <span style="font-size: 0.7em; vertical-align: sub;">2.5</span> : ${pm} µg/m³</div>
-                            <div class="emoji">${emoji}</div>
-                            <div class="level-highlight" style="color: ${level.color}; background: ${level.bgColor};">ระดับ: ${levelText}</div>
-                        </div>`;
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function escapeAttr(str) {
+            return escapeHtml(str).replace(/'/g, '&#39;');
+        }
+
+        // --- RENDER REPORT ---
+        function renderReport() {
+            const report = document.getElementById('report');
+
+            // Size class & layout mode
+            report.className = 'size-' + state.canvasSize + (state.layoutMode === 'freeform' ? ' freeform-mode' : '');
+
+            // CSS Variables
+            report.style.setProperty('--rpt-font-scale', (state.fontScale / 100).toFixed(2));
+            report.style.setProperty('--rpt-stations-width', state.stationsWidth + '%');
+            report.style.setProperty('--rpt-radius', state.borderRadius + 'px');
+            report.style.setProperty('--rpt-badge-bg', state.badgeBg);
+            report.style.setProperty('--rpt-badge-color', state.badgeColor);
+            report.style.setProperty('--rpt-footer-bg', state.footerBg);
+            report.style.setProperty('--rpt-footer-color', state.footerColor);
+            report.style.setProperty('--rpt-title-color', state.titleTextColor);
+            report.style.setProperty('--rpt-bg-overlay', `rgba(255, 255, 255, ${(state.bgOverlay / 100).toFixed(2)})`);
+
+            if (state.titleBgMode === 'rainbow') {
+                report.style.setProperty('--rpt-title-bg', 'linear-gradient(90deg, #4caf50, #ffeb3b, #ff9800, #f44336, #9c27b0)');
+            } else if (state.titleBgMode === 'gradient') {
+                report.style.setProperty('--rpt-title-bg', `linear-gradient(90deg, ${state.titleColor1}, ${state.titleColor2})`);
+            } else {
+                report.style.setProperty('--rpt-title-bg', state.titleColor1);
+            }
+
+            // Background mode
+            if (state.bgMode === 'default') {
+                report.style.backgroundImage = "url('assets/bg_pm25.jpg')";
+                report.style.backgroundColor = '#f8fafc';
+            } else if (state.bgMode === 'solid') {
+                report.style.backgroundImage = 'none';
+                report.style.backgroundColor = state.bgColor1;
+            } else if (state.bgMode === 'gradient') {
+                report.style.backgroundImage = `linear-gradient(180deg, ${state.bgColor1}, ${state.bgColor2})`;
+                report.style.backgroundColor = state.bgColor1;
+            } else if (state.bgMode === 'custom' && state.customBgSrc) {
+                report.style.backgroundImage = `url('${state.customBgSrc}')`;
+                report.style.backgroundColor = '#f8fafc';
+            } else {
+                report.style.backgroundImage = "url('assets/bg_pm25.jpg')";
+            }
+
+            // Header & Logos (use '' when visible so Freeform Mode's display:contents always applies!)
+            document.getElementById('rptHeader').style.display = state.showHeader ? '' : 'none';
+            const logoLeftWrap = document.getElementById('rptLogoLeftWrap');
+            const logoRightWrap = document.getElementById('rptLogoRightWrap');
+            const logoLeftEl = document.getElementById('rptLogoLeft');
+            const logoRightEl = document.getElementById('rptLogoRight');
+            logoLeftWrap.style.display = (state.showHeader && state.showLogoLeft) ? 'flex' : 'none';
+            logoRightWrap.style.display = (state.showHeader && state.showLogoRight) ? 'flex' : 'none';
+            logoLeftEl.src = state.logoLeftSrc;
+            logoRightEl.src = state.logoRightSrc;
+            document.getElementById('rptLogos').style.display = (state.showLogoLeft || state.showLogoRight) ? '' : 'none';
+
+            const orgBoxEl = document.getElementById('rptOrgBox');
+            orgBoxEl.style.display = (state.showHeader && state.showOrgBox !== false) ? '' : 'none';
+            document.getElementById('rptOrgLine1').textContent = state.orgLine1;
+            document.getElementById('rptOrgLine2').textContent = state.orgLine2;
+            document.getElementById('rptOrgLine2').style.display = state.orgLine2 ? 'block' : 'none';
+
+            // Title Banner
+            const titleEl = document.getElementById('rptTitleBanner');
+            titleEl.style.display = state.showTitle ? '' : 'none';
+            titleEl.innerHTML = formatReportTitle(state.reportTitle);
+
+            // Meta Badges (use '' on #rptMetaGroup so display:contents works in Freeform Mode!)
+            const metaEl = document.getElementById('rptMetaGroup');
+            metaEl.style.display = state.showMeta ? '' : 'none';
+            const areaBadgeEl = document.getElementById('rptAreaBadge');
+            const dateBadgeEl = document.getElementById('rptDateBadge');
+            const timeBadgeEl = document.getElementById('rptTimeBadge');
+            areaBadgeEl.style.display = (state.showMeta && state.showAreaBadge !== false) ? '' : 'none';
+            dateBadgeEl.style.display = (state.showMeta && state.showDateBadge !== false) ? '' : 'none';
+            timeBadgeEl.style.display = (state.showMeta && state.showTimeBadge !== false) ? '' : 'none';
+            const areaText = state.areaPreset === 'manual' ? (state.manualArea || 'ไม่ระบุพื้นที่') : state.areaPreset;
+            areaBadgeEl.textContent = '📍 พื้นที่: ' + areaText;
+            dateBadgeEl.textContent = '📅 ' + formatThaiDate(state.date);
+            const hh = String(state.hour || '00').padStart(2, '0');
+            const mm = String(state.minute || '00').padStart(2, '0');
+            timeBadgeEl.textContent = `⏰ เวลา: ${hh}:${mm} น.`;
+
+            // Trend Summary
+            const trendEl = document.getElementById('rptTrend');
+            if (state.showTrend && state.trendText.trim()) {
+                trendEl.style.display = 'block';
+                trendEl.textContent = '📌 ' + state.trendText.trim();
+            } else {
+                trendEl.style.display = 'none';
+            }
+
+            // Main Content & Stations
+            const mainEl = document.getElementById('rptMain');
+            const sidebarEl = document.getElementById('rptSidebar');
+            const sidebarImgEl = document.getElementById('rptSidebarImg');
+            sidebarEl.style.display = state.showSidebar ? 'flex' : 'none';
+            mainEl.classList.toggle('no-sidebar', !state.showSidebar);
+            sidebarImgEl.src = state.sidebarImgSrc;
+            sidebarImgEl.style.maxHeight = state.sidebarMaxHeight + 'px';
+
+            const activeStations = state.stations.filter(s => s.enabled && s.pm !== '' && !isNaN(parseFloat(s.pm)));
+            const stationsCol = document.getElementById('rptStations');
+            stationsCol.classList.toggle('grid-2', !state.showSidebar && activeStations.length >= 2);
+
+            if (activeStations.length === 0) {
+                stationsCol.innerHTML = `<div class="rpt-empty-stations">กรุณากรอกค่า PM2.5 อย่างน้อย 1 สถานีในแผงด้านซ้าย</div>`;
+            } else {
+                const isCompact = activeStations.length >= 3 && state.showSidebar;
+                const cardStyleClass = state.cardStyle === 'modern' ? 'card-modern' : 'card-solid';
+                stationsCol.innerHTML = activeStations.map(st => {
+                    const pmNum = parseFloat(st.pm);
+                    const lvl = getPMLevel(pmNum);
+                    return `
+                        <div class="rpt-station-card ${cardStyleClass} ${lvl.cls} ${isCompact ? 'compact' : ''}" data-block-id="station-${escapeAttr(st.id)}" data-block-label="สถานี: ${escapeAttr(st.name || 'ไม่ระบุชื่อ')}">
+                            <div class="rpt-station-name">จุดตรวจวัด: ${escapeHtml(st.name || 'ไม่ระบุชื่อ')}</div>
+                            ${st.sub ? `<div class="rpt-station-sub">${escapeHtml(st.sub)}</div>` : ''}
+                            <div class="rpt-pm-box">ค่า PM<span style="font-size:0.7em; vertical-align:sub;">2.5</span> : ${pmNum} µg/m³</div>
+                            ${state.showEmoji ? `<div class="rpt-emoji">${lvl.emoji}</div>` : ''}
+                            <div class="rpt-level-box" style="color:${lvl.color}; background:${lvl.bgColor};">ระดับ: ${lvl.text}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Banner & Advice Table
+            document.getElementById('rptBannerWrap').style.display = state.showBanner ? 'flex' : 'none';
+            const bannerImg = document.getElementById('rptBannerImg');
+            bannerImg.src = state.bannerImgSrc;
+            bannerImg.style.maxHeight = state.bannerMaxHeight + 'px';
+
+            document.getElementById('rptTableWrap').style.display = state.showTable ? 'flex' : 'none';
+            const tableImg = document.getElementById('rptTableImg');
+            tableImg.src = state.tableImgSrc;
+            tableImg.style.maxHeight = state.tableMaxHeight + 'px';
+
+            // Footer
+            const footerEl = document.getElementById('rptFooter');
+            footerEl.style.display = state.showFooter ? 'block' : 'none';
+            footerEl.textContent = state.footerText;
+
+            // Custom Added Images / Logos / Freeform Text
+            renderCustomItemsOnCanvas();
+
+            // Highlight active theme card
+            document.querySelectorAll('.theme-card').forEach(c => {
+                c.classList.toggle('active', c.dataset.theme === state.themePreset);
+            });
+
+            // Sync layout mode UI & apply freeform positions
+            document.getElementById('btnModeAuto').classList.toggle('active', state.layoutMode !== 'freeform');
+            document.getElementById('btnModeFree').classList.toggle('active', state.layoutMode === 'freeform');
+            document.getElementById('freeformHint').classList.toggle('show', state.layoutMode === 'freeform');
+            renderHiddenRestoreBar();
+            applyFreeformStyles();
+
+            updatePreviewZoom();
+        }
+
+        const HIDDEN_LABELS = [
+            { key: 'showHeader', label: 'ส่วนหัวทั้งหมด' },
+            { key: 'showLogoLeft', label: 'โลโก้ซ้าย' },
+            { key: 'showLogoRight', label: 'โลโก้ขวา' },
+            { key: 'showOrgBox', label: 'ชื่อหน่วยงาน/รพ.' },
+            { key: 'showTitle', label: 'แถบหัวข้อหลัก' },
+            { key: 'showAreaBadge', label: 'ป้ายพื้นที่' },
+            { key: 'showDateBadge', label: 'ป้ายวันที่' },
+            { key: 'showTimeBadge', label: 'ป้ายเวลา' },
+            { key: 'showSidebar', label: 'โปสเตอร์ขวา' },
+            { key: 'showBanner', label: 'แบนเนอร์วิธีป้องกัน' },
+            { key: 'showTable', label: 'ตารางคำแนะนำ' },
+            { key: 'showFooter', label: 'แถบข้อมูลติดต่อ' }
+        ];
+
+        function renderHiddenRestoreBar() {
+            const bar = document.getElementById('hiddenRestoreBar');
+            if (!bar) return;
+            const chips = [];
+            HIDDEN_LABELS.forEach(item => {
+                if (state[item.key] === false) {
+                    chips.push(`<button type="button" class="restore-chip" onclick="restoreHiddenKey('${item.key}')">+ ${item.label}</button>`);
+                }
+            });
+            (state.stations || []).forEach((st, idx) => {
+                if (!st.enabled) {
+                    chips.push(`<button type="button" class="restore-chip" onclick="updateStation(${idx}, 'enabled', true)">+ สถานี: ${escapeHtml(st.name || (idx + 1))}</button>`);
+                }
+            });
+
+            if (chips.length === 0) {
+                bar.classList.remove('show');
+                bar.innerHTML = '';
+                return;
+            }
+            bar.classList.add('show');
+            bar.innerHTML = `<span>👁️ ซ่อนอยู่ (คลิกเพื่อนำกลับมา):</span> ${chips.join('')} <button type="button" class="btn btn-sm" style="margin-left:auto;" onclick="restoreAllHidden()">แสดงทั้งหมด</button>`;
+        }
+
+        function restoreHiddenKey(key) {
+            state[key] = true;
+            if (key === 'showLogoLeft' || key === 'showLogoRight' || key === 'showOrgBox') state.showHeader = true;
+            if (key === 'showAreaBadge' || key === 'showDateBadge' || key === 'showTimeBadge') state.showMeta = true;
+            saveState();
+            syncControlsFromState();
+            renderReport();
+            showToast('นำองค์ประกอบกลับมาแสดงแล้ว');
+        }
+
+        function restoreAllHidden() {
+            HIDDEN_LABELS.forEach(item => { state[item.key] = true; });
+            state.showMeta = true;
+            (state.stations || []).forEach(st => { st.enabled = true; });
+            saveState();
+            syncControlsFromState();
+            renderReport();
+            showToast('แสดงองค์ประกอบทั้งหมดแล้ว');
+        }
+
+        // =================================================================
+        // CUSTOM EXTRA IMAGES / LOGOS & TEXT BOXES
+        // =================================================================
+        function renderCustomItemsOnCanvas() {
+            const layer = document.getElementById('rptCustomLayer');
+            if (!Array.isArray(state.customItems)) state.customItems = [];
+
+            layer.innerHTML = state.customItems.map(item => {
+                const blockId = 'custom-' + item.id;
+                const box = (state.freeformLayout && state.freeformLayout[blockId]) || {
+                    left: 60, top: 60, width: item.type === 'image' ? 120 : 240, height: item.type === 'image' ? 120 : 54, zIndex: 50
+                };
+                const styleStr = `left:${box.left}px; top:${box.top}px; width:${box.width}px; height:${box.height}px; z-index:${box.zIndex || 50};`;
+                if (item.type === 'image') {
+                    return `
+                        <div class="rpt-custom-item rpt-custom-img-wrap" data-block-id="${escapeAttr(blockId)}" data-block-label="${escapeAttr(item.label || 'รูป/โลโก้เพิ่มเติม')}" style="${styleStr}">
+                            <img src="${item.src}" alt="${escapeAttr(item.label || 'Custom Image')}">
+                        </div>
+                    `;
+                }
+                const bg = item.transparent ? 'transparent' : (item.bgColor || 'rgba(255,255,255,0.92)');
+                const shadow = item.transparent ? 'none' : '0 2px 6px rgba(0,0,0,0.12)';
+                return `
+                    <div class="rpt-custom-item" data-block-id="${escapeAttr(blockId)}" data-block-label="ข้อความ: ${escapeAttr((item.text || '').slice(0, 14))}" style="${styleStr}">
+                        <div class="rpt-custom-text-box" style="font-size:${item.fontSize || 20}px; color:${item.color || '#0f172a'}; background:${bg}; box-shadow:${shadow};">${escapeHtml(item.text || '')}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCustomItemsEditor() {
+            const container = document.getElementById('customItemsEditorList');
+            if (!container) return;
+            if (!Array.isArray(state.customItems) || state.customItems.length === 0) {
+                container.innerHTML = `<div style="font-size:12.5px; color:#64748b; margin-top:8px;">ยังไม่มีรูป/โลโก้เพิ่มเติม กดปุ่มด้านบนเพื่อเพิ่มได้ไม่จำกัด และลากวางอิสระบนกระดาษได้เลย</div>`;
+                return;
+            }
+
+            container.innerHTML = state.customItems.map((item, idx) => {
+                const blockId = 'custom-' + item.id;
+                if (item.type === 'image') {
+                    return `
+                        <div class="custom-item-row">
+                            <div class="custom-item-head">
+                                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                                    <img class="custom-thumb" src="${item.src}" alt="">
+                                    <input type="text" value="${escapeAttr(item.label || 'รูป/โลโก้ ' + (idx + 1))}" style="font-size:13px; padding:4px 7px;" oninput="updateCustomItem('${item.id}', 'label', this.value)">
+                                </div>
+                                <div style="display:flex; gap:4px; flex-shrink:0;">
+                                    <button type="button" class="btn btn-icon" title="เลือกบนกระดาษ" onclick="focusCustomBlock('${blockId}')">🎯</button>
+                                    <button type="button" class="btn btn-icon btn-danger-ghost" title="ลบ" onclick="deleteCustomItem('${item.id}')">✕</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="custom-item-row">
+                        <div class="custom-item-head">
+                            <span style="font-size:12.5px; font-weight:700; color:#5b21b6;">🔤 ข้อความอิสระ #${idx + 1}</span>
+                            <div style="display:flex; gap:4px;">
+                                <button type="button" class="btn btn-icon" title="เลือกบนกระดาษ" onclick="focusCustomBlock('${blockId}')">🎯</button>
+                                <button type="button" class="btn btn-icon btn-danger-ghost" title="ลบ" onclick="deleteCustomItem('${item.id}')">✕</button>
+                            </div>
+                        </div>
+                        <div class="field" style="margin-bottom:6px;">
+                            <input type="text" value="${escapeAttr(item.text || '')}" placeholder="พิมพ์ข้อความ" oninput="updateCustomItem('${item.id}', 'text', this.value)">
+                        </div>
+                        <div class="field-row-3" style="align-items:center;">
+                            <div>
+                                <label style="font-size:11.5px;">ขนาด (${item.fontSize || 20}px)</label>
+                                <input type="range" min="12" max="48" value="${item.fontSize || 20}" oninput="updateCustomItem('${item.id}', 'fontSize', Number(this.value))">
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px;">สีอักษร</label>
+                                <button type="button" class="color-swatch-btn" style="height:28px;" onclick="openCustomColorPicker(this, null, '${item.id}', 'color')"><span class="color-swatch-chip" style="background:${item.color || '#0f172a'};"></span></button>
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px;">พื้นหลัง</label>
+                                <div style="display:flex; align-items:center; gap:4px;">
+                                    <button type="button" class="color-swatch-btn" style="height:28px;" onclick="openCustomColorPicker(this, null, '${item.id}', 'bgColor')"><span class="color-swatch-chip" style="background:${item.bgColor || '#ffffff'};"></span></button>
+                                    <label style="font-size:11px; margin:0; display:flex; align-items:center; gap:2px; white-space:nowrap;">
+                                        <input type="checkbox" ${item.transparent ? 'checked' : ''} onchange="updateCustomItem('${item.id}', 'transparent', this.checked)">ใส
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function ensureFreeformForNewItem() {
+            if (state.layoutMode !== 'freeform') {
+                if (!hasGranularFreeformLayout()) {
+                    snapshotAutoLayout();
+                }
+                state.layoutMode = 'freeform';
+            }
+        }
+
+        function getNextZIndex() {
+            const zs = Object.values(state.freeformLayout || {}).map(b => b?.zIndex || 10);
+            return Math.max(...zs, 30) + 1;
+        }
+
+        function handleAddCustomImages(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+            ensureFreeformForNewItem();
+
+            let loaded = 0;
+            let lastBlockId = null;
+
+            files.forEach((file, i) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const id = 'img-' + Date.now() + '-' + i;
+                    const blockId = 'custom-' + id;
+                    const offset = (state.customItems.length % 6) * 24;
+                    state.customItems.push({
+                        id,
+                        type: 'image',
+                        label: file.name.replace(/\.[^.]+$/, '') || 'รูป/โลโก้เพิ่มเติม',
+                        src: e.target.result
+                    });
+                    state.freeformLayout[blockId] = {
+                        left: 60 + offset,
+                        top: 90 + offset,
+                        width: 130,
+                        height: 130,
+                        zIndex: getNextZIndex()
+                    };
+                    lastBlockId = blockId;
+                    loaded++;
+                    if (loaded === files.length) {
+                        saveState();
+                        renderCustomItemsEditor();
+                        renderReport();
+                        selectBlock(lastBlockId);
+                        showToast(`เพิ่มรูป/โลโก้ ${files.length} รายการแล้ว — ลากย้ายหรือดึงมุมปรับขนาดได้เลย!`);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function addCustomText() {
+            ensureFreeformForNewItem();
+            const id = 'txt-' + Date.now();
+            const blockId = 'custom-' + id;
+            const offset = (state.customItems.length % 6) * 22;
+            state.customItems.push({
+                id,
+                type: 'text',
+                text: 'ข้อความเพิ่มเติม',
+                fontSize: 22,
+                color: '#0f172a',
+                bgColor: '#ffffff',
+                transparent: false
+            });
+            state.freeformLayout[blockId] = {
+                left: 240 + offset,
+                top: 220 + offset,
+                width: 260,
+                height: 54,
+                zIndex: getNextZIndex()
+            };
+            saveState();
+            renderCustomItemsEditor();
+            renderReport();
+            selectBlock(blockId);
+            showToast('เพิ่มกล่องข้อความแล้ว — แก้ข้อความในแท็บ ข้อความ/รูป และลากวางได้เลย!');
+        }
+
+        function updateCustomItem(id, field, value) {
+            const item = (state.customItems || []).find(c => c.id === id);
+            if (!item) return;
+            item[field] = value;
+            saveState();
+            renderReport();
+            if (field === 'fontSize' || field === 'transparent') {
+                renderCustomItemsEditor();
+            }
+        }
+
+        function deleteCustomItem(id) {
+            const blockId = 'custom-' + id;
+            state.customItems = (state.customItems || []).filter(c => c.id !== id);
+            if (state.freeformLayout) delete state.freeformLayout[blockId];
+            if (selectedBlockId === blockId) selectBlock(null);
+            saveState();
+            renderCustomItemsEditor();
+            renderReport();
+            showToast('ลบองค์ประกอบเพิ่มเติมแล้ว');
+        }
+
+        function focusCustomBlock(blockId) {
+            if (state.layoutMode !== 'freeform') {
+                setLayoutMode('freeform');
+            }
+            selectBlock(blockId);
+        }
+
+        // --- PREVIEW ZOOM ---
+        function setPreviewZoom(mode) {
+            currentZoom = mode;
+            document.querySelectorAll('.zoom-btn').forEach(btn => {
+                btn.classList.toggle('active', String(btn.dataset.zoom) === String(mode));
+            });
+            updatePreviewZoom();
+        }
+
+        function updatePreviewZoom() {
+            const stage = document.getElementById('previewStage');
+            const bar = stage.querySelector('.preview-bar');
+            const scaleBox = document.getElementById('previewScaleBox');
+            const wrap = document.getElementById('previewZoomWrap');
+            const report = document.getElementById('report');
+            const reportWidth = report.offsetWidth || 794;
+            const reportHeight = report.offsetHeight || 1123;
+
+            const barH = bar ? bar.offsetHeight + 12 : 44;
+            const availW = Math.max(220, stage.clientWidth - 28);
+            const availH = Math.max(260, stage.clientHeight - barH - 32);
+
+            let scale = 1;
+            if (currentZoom === 'fit') {
+                scale = Math.min(1, availW / reportWidth, availH / reportHeight);
+            } else if (currentZoom === 'fit-w') {
+                scale = Math.min(1, availW / reportWidth);
+            } else {
+                scale = Number(currentZoom);
+            }
+
+            currentScale = scale;
+            wrap.style.transform = `scale(${scale})`;
+            scaleBox.style.width = Math.ceil(reportWidth * scale) + 'px';
+            scaleBox.style.height = Math.ceil(reportHeight * scale) + 'px';
+
+            const sizeNames = { a4: 'A4', 'a4-land': 'A4 แนวนอน', '16x9': '16:9', '4x5': '4:5', '1x1': '1:1', auto: 'Auto' };
+            document.getElementById('previewDimInfo').textContent =
+                `${sizeNames[state.canvasSize] || 'A4'} • ${reportWidth}×${reportHeight} • ${Math.round(scale * 100)}%`;
+
+            const btnPort = document.getElementById('btnOrientPort');
+            const btnLand = document.getElementById('btnOrientLand');
+            if (btnPort && btnLand) {
+                const isLand = state.canvasSize === 'a4-land' || state.canvasSize === '16x9';
+                btnPort.classList.toggle('btn-primary', !isLand);
+                btnLand.classList.toggle('btn-primary', isLand);
+            }
+        }
+
+        // =================================================================
+        // FREEFORM DRAG & RESIZE ENGINE (Canva-style — Every Piece Independent)
+        // =================================================================
+        function hasGranularFreeformLayout() {
+            const fl = state.freeformLayout;
+            if (!fl || Object.keys(fl).length === 0) return false;
+            // Detect legacy grouped keys (header/meta/stations) and migrate cleanly
+            if (fl.header || fl.meta || fl.stations) return false;
+            return true;
+        }
+
+        function snapshotAutoLayout() {
+            const report = document.getElementById('report');
+            const prevMode = state.layoutMode;
+            const prevCustomBoxes = {};
+            Object.entries(state.freeformLayout || {}).forEach(([k, v]) => {
+                if (k.startsWith('custom-')) prevCustomBoxes[k] = v;
+            });
+
+            report.classList.remove('freeform-mode');
+            report.style.height = '';
+            clearFreeformInlineStyles();
+
+            const reportRect = report.getBoundingClientRect();
+            const scale = currentScale || 1;
+            const layout = { ...prevCustomBoxes };
+            let z = 10;
+
+            report.querySelectorAll('[data-block-id]').forEach(el => {
+                const id = el.dataset.blockId;
+                if (id.startsWith('custom-')) return;
+                const cs = window.getComputedStyle(el);
+                if (cs.display === 'none') return;
+                const r = el.getBoundingClientRect();
+                if (r.width === 0 && r.height === 0) return;
+                layout[id] = {
+                    left: Math.round((r.left - reportRect.left) / scale),
+                    top: Math.round((r.top - reportRect.top) / scale),
+                    width: Math.max(36, Math.ceil(r.width / scale) + (id.startsWith('meta-') ? 8 : 0)),
+                    height: Math.max(28, Math.ceil(r.height / scale)),
+                    zIndex: z++
+                };
+            });
+
+            state.freeformHeight = Math.max(800, Math.round(reportRect.height / scale));
+            state.freeformLayout = layout;
+            if (prevMode === 'freeform') {
+                report.classList.add('freeform-mode');
+            }
+        }
+
+        function clearFreeformInlineStyles() {
+            const report = document.getElementById('report');
+            report.style.height = '';
+            report.querySelectorAll('[data-block-id]').forEach(el => {
+                if (el.dataset.blockId && el.dataset.blockId.startsWith('custom-')) return;
+                el.style.left = '';
+                el.style.top = '';
+                el.style.width = '';
+                el.style.height = '';
+                el.style.zIndex = '';
+            });
+        }
+
+        function applyFreeformStyles() {
+            const report = document.getElementById('report');
+            if (state.layoutMode !== 'freeform') {
+                clearFreeformInlineStyles();
+                selectBlock(null);
+                return;
+            }
+
+            if (!hasGranularFreeformLayout()) {
+                snapshotAutoLayout();
+                saveState();
+            }
+
+            const dim = CANVAS_DIMS[state.canvasSize];
+            const targetH = (dim && dim.h) ? dim.h : (state.freeformHeight || 1123);
+            report.style.height = targetH + 'px';
+
+            let maxZ = 10;
+            Object.values(state.freeformLayout || {}).forEach(b => {
+                if (b && b.zIndex > maxZ) maxZ = b.zIndex;
+            });
+
+            report.querySelectorAll('[data-block-id]').forEach(el => {
+                const id = el.dataset.blockId;
+                if (el.style.display === 'none') return;
+                if (!state.freeformLayout[id]) {
+                    state.freeformLayout[id] = { left: 40, top: 80, width: 300, height: 120, zIndex: ++maxZ };
+                }
+                const box = state.freeformLayout[id];
+                el.style.left = box.left + 'px';
+                el.style.top = box.top + 'px';
+                el.style.width = box.width + 'px';
+                el.style.height = box.height + 'px';
+                el.style.zIndex = box.zIndex || 10;
+            });
+
+            if (selectedBlockId) {
+                const selEl = report.querySelector(`[data-block-id="${selectedBlockId}"]`);
+                if (!selEl || selEl.style.display === 'none') {
+                    selectBlock(null);
+                } else {
+                    updateSelectionOverlay();
+                }
+            }
+        }
+
+        function setLayoutMode(mode) {
+            if (mode === state.layoutMode) return;
+            if (mode === 'freeform') {
+                if (!hasGranularFreeformLayout()) {
+                    snapshotAutoLayout();
+                }
+                state.layoutMode = 'freeform';
+                showToast('เปิดโหมดจัดวางอิสระทุกชิ้นแล้ว — แยกลากโลโก้ ชื่อรพ. พื้นที่ วัน เวลา และการ์ดแต่ละใบได้เลย!');
+            } else {
+                state.layoutMode = 'auto';
+                selectBlock(null);
+                showToast('กลับสู่โหมดจัดเรียงอัตโนมัติแล้ว');
+            }
+            saveState();
+            renderReport();
+        }
+
+        function resetFreeformPositions() {
+            const prevCustom = {};
+            Object.entries(state.freeformLayout || {}).forEach(([k, v]) => {
+                if (k.startsWith('custom-')) prevCustom[k] = v;
+            });
+            state.freeformLayout = prevCustom;
+            snapshotAutoLayout();
+            saveState();
+            renderReport();
+            selectBlock(null);
+            showToast('จัดเรียงตำแหน่งทุกองค์ประกอบใหม่แล้ว');
+        }
+
+        function selectBlock(blockId) {
+            selectedBlockId = blockId;
+            const overlay = document.getElementById('freeformOverlay');
+            if (!blockId || state.layoutMode !== 'freeform') {
+                overlay.classList.remove('active');
+                return;
+            }
+            overlay.classList.add('active');
+            updateSelectionOverlay();
+        }
+
+        function updateSelectionOverlay() {
+            const overlay = document.getElementById('freeformOverlay');
+            if (!selectedBlockId || state.layoutMode !== 'freeform') {
+                overlay.classList.remove('active');
+                return;
+            }
+            const report = document.getElementById('report');
+            const el = report.querySelector(`[data-block-id="${selectedBlockId}"]`);
+            const box = state.freeformLayout[selectedBlockId];
+            if (!el || !box || el.style.display === 'none') {
+                overlay.classList.remove('active');
+                return;
+            }
+            overlay.style.left = box.left + 'px';
+            overlay.style.top = box.top + 'px';
+            overlay.style.width = box.width + 'px';
+            overlay.style.height = box.height + 'px';
+            document.getElementById('ffLabel').textContent = el.dataset.blockLabel || selectedBlockId;
+            document.getElementById('ffToolbar').classList.toggle('below', box.top < 46);
+        }
+
+        function changeSelectedLayer(delta) {
+            if (!selectedBlockId || !state.freeformLayout[selectedBlockId]) return;
+            const zs = Object.values(state.freeformLayout).map(b => b.zIndex || 10);
+            if (delta > 0) {
+                state.freeformLayout[selectedBlockId].zIndex = Math.max(...zs, 10) + 1;
+            } else {
+                state.freeformLayout[selectedBlockId].zIndex = Math.max(1, Math.min(...zs, 10) - 1);
+            }
+            saveState();
+            applyFreeformStyles();
+        }
+
+        function hideSelectedBlock() {
+            if (!selectedBlockId) return;
+            if (selectedBlockId.startsWith('custom-')) {
+                deleteCustomItem(selectedBlockId.replace('custom-', ''));
+                return;
+            }
+            if (selectedBlockId.startsWith('station-')) {
+                const stId = selectedBlockId.replace('station-', '');
+                const st = state.stations.find(s => s.id === stId);
+                if (st) {
+                    st.enabled = false;
+                    selectBlock(null);
+                    syncControlsFromState();
+                    saveState();
+                    renderReport();
+                    showToast('ปิดการแสดงสถานีนี้แล้ว (เปิดกลับได้ในแท็บข้อมูล)');
+                }
+                return;
+            }
+            const toggleKey = BLOCK_TOGGLE_MAP[selectedBlockId];
+            if (toggleKey) {
+                state[toggleKey] = false;
+                selectBlock(null);
+                syncControlsFromState();
+                saveState();
+                renderReport();
+                showToast('ซ่อนองค์ประกอบแล้ว (เปิดกลับมาได้ในแท็บโครงสร้าง/ข้อความ)');
+            }
+        }
+
+        // Pointer drag & resize handlers
+        let dragState = null;
+
+        document.getElementById('report').addEventListener('pointerdown', (e) => {
+            if (state.layoutMode !== 'freeform') return;
+            if (e.target.closest('.ff-toolbar')) return;
+
+            const handle = e.target.closest('.ff-handle');
+            if (handle && selectedBlockId && state.freeformLayout[selectedBlockId]) {
+                e.preventDefault();
+                e.stopPropagation();
+                const box = state.freeformLayout[selectedBlockId];
+                dragState = {
+                    type: 'resize',
+                    dir: handle.dataset.dir,
+                    id: selectedBlockId,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    orig: { ...box }
+                };
+                return;
+            }
+
+            const blockEl = e.target.closest('[data-block-id]');
+            if (blockEl) {
+                e.preventDefault();
+                e.stopPropagation();
+                const id = blockEl.dataset.blockId;
+                selectBlock(id);
+                const box = state.freeformLayout[id];
+                dragState = {
+                    type: 'move',
+                    id,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    orig: { ...box }
+                };
+                return;
+            }
+
+            selectBlock(null);
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!dragState) return;
+            const scale = currentScale || 1;
+            const dx = Math.round((e.clientX - dragState.startX) / scale);
+            const dy = Math.round((e.clientY - dragState.startY) / scale);
+            const box = state.freeformLayout[dragState.id];
+            if (!box) return;
+
+            if (dragState.type === 'move') {
+                box.left = dragState.orig.left + dx;
+                box.top = dragState.orig.top + dy;
+            } else if (dragState.type === 'resize') {
+                const dir = dragState.dir;
+                const minW = 60, minH = 32;
+                let { left, top, width, height } = dragState.orig;
+
+                if (dir.includes('e')) {
+                    width = Math.max(minW, dragState.orig.width + dx);
+                }
+                if (dir.includes('s')) {
+                    height = Math.max(minH, dragState.orig.height + dy);
+                }
+                if (dir.includes('w')) {
+                    const nextW = Math.max(minW, dragState.orig.width - dx);
+                    left = dragState.orig.left + (dragState.orig.width - nextW);
+                    width = nextW;
+                }
+                if (dir.includes('n')) {
+                    const nextH = Math.max(minH, dragState.orig.height - dy);
+                    top = dragState.orig.top + (dragState.orig.height - nextH);
+                    height = nextH;
+                }
+
+                box.left = Math.round(left);
+                box.top = Math.round(top);
+                box.width = Math.round(width);
+                box.height = Math.round(height);
+            }
+
+            applyFreeformStyles();
+        });
+
+        window.addEventListener('pointerup', () => {
+            if (!dragState) return;
+            dragState = null;
+            saveState();
+        });
+
+        // Global Keyboard Shortcuts: Undo/Redo + Arrow key nudging in Freeform Mode
+        window.addEventListener('keydown', (e) => {
+            const tag = (document.activeElement?.tagName || '').toLowerCase();
+            const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+            if ((e.ctrlKey || e.metaKey) && !isTyping) {
+                if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
+                    e.preventDefault();
+                    undo();
+                    return;
+                }
+                if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) {
+                    e.preventDefault();
+                    redo();
+                    return;
                 }
             }
 
-            document.getElementById("stations").innerHTML = stationsHTML;
-            
-            document.getElementById("report").style.display = "block";
+            if (state.layoutMode !== 'freeform' || !selectedBlockId || isTyping) return;
+            const box = state.freeformLayout[selectedBlockId];
+            if (!box) return;
+
+            const step = e.shiftKey ? 10 : 2;
+            let moved = true;
+            if (e.key === 'ArrowLeft') box.left -= step;
+            else if (e.key === 'ArrowRight') box.left += step;
+            else if (e.key === 'ArrowUp') box.top -= step;
+            else if (e.key === 'ArrowDown') box.top += step;
+            else if (e.key === 'Escape') { selectBlock(null); return; }
+            else moved = false;
+
+            if (moved) {
+                e.preventDefault();
+                applyFreeformStyles();
+                saveState();
+            }
+        });
+
+        window.addEventListener('resize', updatePreviewZoom);
+        window.addEventListener('load', updatePreviewZoom);
+
+        // --- SYNC CONTROLS FROM STATE ---
+        function syncControlsFromState() {
+            document.getElementById('areaSelector').value = state.areaPreset;
+            document.getElementById('manualAreaWrap').style.display = state.areaPreset === 'manual' ? 'block' : 'none';
+            document.getElementById('manualAreaInput').value = state.manualArea;
+            document.getElementById('dateInput').value = state.date;
+            document.getElementById('hourInput').value = state.hour;
+            document.getElementById('minuteInput').value = state.minute;
+
+            document.getElementById('showTrendToggle').checked = state.showTrend;
+            document.getElementById('toggleTrendLayout').checked = state.showTrend;
+            document.getElementById('trendTextInput').value = state.trendText;
+
+            document.getElementById('canvasSizeSelect').value = state.canvasSize;
+            document.getElementById('fontScaleRange').value = state.fontScale;
+            document.getElementById('stationsWidthRange').value = state.stationsWidth;
+
+            document.getElementById('toggleHeader').checked = state.showHeader;
+            document.getElementById('toggleOrgBox').checked = state.showOrgBox !== false;
+            document.getElementById('toggleTitle').checked = state.showTitle;
+            document.getElementById('toggleAreaBadge').checked = state.showAreaBadge !== false;
+            document.getElementById('toggleDateBadge').checked = state.showDateBadge !== false;
+            document.getElementById('toggleTimeBadge').checked = state.showTimeBadge !== false;
+            document.getElementById('toggleSidebar').checked = state.showSidebar;
+            document.getElementById('toggleBanner').checked = state.showBanner;
+            document.getElementById('toggleTable').checked = state.showTable;
+            document.getElementById('toggleFooter').checked = state.showFooter;
+
+            document.getElementById('orgLine1Input').value = state.orgLine1;
+            document.getElementById('orgLine2Input').value = state.orgLine2;
+            document.getElementById('reportTitleInput').value = state.reportTitle;
+            document.getElementById('footerTextInput').value = state.footerText;
+
+            document.getElementById('toggleLogoLeft').checked = state.showLogoLeft;
+            document.getElementById('toggleLogoRight').checked = state.showLogoRight;
+
+            const sidebarPresets = ['assets/Clinic_pic.png', 'assets/8medthod.png', 'assets/PM_pic.png'];
+            document.getElementById('sidebarPresetSelect').value = sidebarPresets.includes(state.sidebarImgSrc) ? state.sidebarImgSrc : 'custom';
+            document.getElementById('sidebarHeightRange').value = state.sidebarMaxHeight;
+            document.getElementById('bannerHeightRange').value = state.bannerMaxHeight;
+            document.getElementById('tableHeightRange').value = state.tableMaxHeight;
+
+            document.getElementById('titleBgModeSelect').value = state.titleBgMode;
+            setSwatchBtnColor('titleColor1Input', state.titleColor1);
+            setSwatchBtnColor('titleColor2Input', state.titleColor2);
+            setSwatchBtnColor('titleTextColorInput', state.titleTextColor);
+            setSwatchBtnColor('badgeBgInput', state.badgeBg);
+            setSwatchBtnColor('badgeColorInput', state.badgeColor);
+            setSwatchBtnColor('footerBgInput', state.footerBg);
+            setSwatchBtnColor('footerColorInput', state.footerColor);
+            document.getElementById('cardStyleSelect').value = state.cardStyle;
+            document.getElementById('toggleEmoji').checked = state.showEmoji;
+            document.getElementById('radiusRange').value = state.borderRadius;
+
+            document.getElementById('bgModeSelect').value = state.bgMode;
+            setSwatchBtnColor('bgColor1Input', state.bgColor1);
+            setSwatchBtnColor('bgColor2Input', state.bgColor2);
+            document.getElementById('bgOverlayRange').value = state.bgOverlay;
+
+            renderStationsEditor();
+            renderCustomItemsEditor();
+            updateRangeLabels();
         }
 
-        // --- 5. ฟังก์ชันบันทึกเป็นภาพ ---
-        function downloadImage() {
-            const report = document.getElementById("report");
-            html2canvas(report, { scale: 2 }).then(canvas => {
-                const link = document.createElement("a");
-                link.download = "pm25-report.png";
-                link.href = canvas.toDataURL("image/png");
+        function updateRangeLabels() {
+            document.getElementById('fontScaleVal').textContent = state.fontScale + '%';
+            document.getElementById('stationsWidthVal').textContent = state.stationsWidth + '%';
+            document.getElementById('sidebarHeightVal').textContent = state.sidebarMaxHeight + ' px';
+            document.getElementById('bannerHeightVal').textContent = state.bannerMaxHeight + ' px';
+            document.getElementById('tableHeightVal').textContent = state.tableMaxHeight + ' px';
+            document.getElementById('radiusVal').textContent = state.borderRadius + ' px';
+            document.getElementById('bgOverlayVal').textContent = state.bgOverlay + '%';
+        }
+
+        // --- EXPORT IMAGE (Always captures at full unscaled 2x resolution) ---
+        async function captureReportCanvas() {
+            const scaleBox = document.getElementById('previewScaleBox');
+            const wrap = document.getElementById('previewZoomWrap');
+            const report = document.getElementById('report');
+            const overlay = document.getElementById('freeformOverlay');
+            const prevTransform = wrap.style.transform;
+            const prevBoxW = scaleBox.style.width;
+            const prevBoxH = scaleBox.style.height;
+            const prevShadow = report.style.boxShadow;
+            const wasSelected = overlay.classList.contains('active');
+
+            overlay.classList.remove('active');
+            wrap.style.transform = 'scale(1)';
+            scaleBox.style.width = (report.offsetWidth || 794) + 'px';
+            scaleBox.style.height = (report.offsetHeight || 1123) + 'px';
+            report.style.boxShadow = 'none';
+
+            try {
+                if (document.fonts && document.fonts.ready) {
+                    await document.fonts.ready;
+                }
+                return await html2canvas(report, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: null,
+                    logging: false
+                });
+            } finally {
+                wrap.style.transform = prevTransform;
+                scaleBox.style.width = prevBoxW;
+                scaleBox.style.height = prevBoxH;
+                report.style.boxShadow = prevShadow;
+                if (wasSelected) overlay.classList.add('active');
+            }
+        }
+
+        function getExportFilename() {
+            const datePart = (state.date || getTodayISO()).replace(/-/g, '');
+            const hh = String(state.hour || '00').padStart(2, '0');
+            const mm = String(state.minute || '00').padStart(2, '0');
+            return `pm25-report-${datePart}_${hh}${mm}.png`;
+        }
+
+        async function downloadImage() {
+            const btn = document.getElementById('btnDownloadImg');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ กำลังสร้างภาพ...';
+            try {
+                const canvas = await captureReportCanvas();
+                const link = document.createElement('a');
+                link.download = getExportFilename();
+                link.href = canvas.toDataURL('image/png');
                 link.click();
+                showToast('บันทึกภาพ ' + link.download + ' เรียบร้อยแล้ว');
+            } catch (err) {
+                console.error(err);
+                showToast('ไม่สามารถสร้างภาพได้ กรุณาลองอีกครั้ง');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+
+        async function copyImage() {
+            const btn = document.getElementById('btnCopyImg');
+            const origText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '⏳ กำลังคัดลอก...';
+            try {
+                if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+                    throw new Error('Clipboard API unavailable');
+                }
+                const canvas = await captureReportCanvas();
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                showToast('คัดลอกภาพลง Clipboard แล้ว กดวาง (Ctrl+V) ได้เลย!');
+            } catch (err) {
+                console.warn(err);
+                showToast('เบราว์เซอร์ไม่รองรับการคัดลอกภาพอัตโนมัติ กรุณาใช้ปุ่มบันทึกเป็นภาพแทน');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = origText;
+            }
+        }
+
+        // --- TEMPLATE JSON EXPORT / IMPORT / RESET ---
+        function exportTemplateJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'pm25-template.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('บันทึกไฟล์ Template เรียบร้อยแล้ว');
+        }
+
+        function importTemplateJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+                    saveState();
+                    syncControlsFromState();
+                    renderReport();
+                    showToast('โหลด Template เรียบร้อยแล้ว');
+                } catch {
+                    showToast('ไฟล์ Template ไม่ถูกต้อง');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function resetToDefault() {
+            if (!confirm('ต้องการคืนค่าการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้นใช่หรือไม่?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            state = structuredClone(DEFAULT_STATE);
+            syncControlsFromState();
+            renderReport();
+            showToast('คืนค่าเริ่มต้นเรียบร้อยแล้ว');
+        }
+
+        // --- TOAST ---
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+        }
+
+        // --- BUILT-IN IN-PAGE COLOR PICKER (Fixes native dialog blocked in webviews) ---
+        const CP_PALETTE = [
+            '#ffffff', '#f8fafc', '#e2e8f0', '#94a3b8', '#334155', '#0f172a',
+            '#e0f2fe', '#7dd3fc', '#0284c7', '#2563eb', '#1d4ed8', '#0c4a6e',
+            '#d1fae5', '#6ee7b7', '#10b981', '#059669', '#0d9488', '#065f46',
+            '#fef9c3', '#fde047', '#eab308', '#f97316', '#ea580c', '#9a3412',
+            '#fee2e2', '#fca5a5', '#ef4444', '#dc2626', '#ec4899', '#991b1b',
+            '#f3e8ff', '#e1bee7', '#c084fc', '#9333ea', '#6d28d9', '#4a148c'
+        ];
+
+        let activeColorTarget = null;
+
+        function setSwatchBtnColor(btnOrId, hex) {
+            const btn = typeof btnOrId === 'string' ? document.getElementById(btnOrId) : btnOrId;
+            if (!btn) return;
+            const chip = btn.querySelector('.color-swatch-chip');
+            if (chip) chip.style.background = hex;
+            btn.dataset.colorValue = hex;
+            btn.title = hex.toUpperCase();
+        }
+
+        function initCustomColorPicker() {
+            const swatchesEl = document.getElementById('cpSwatches');
+            swatchesEl.innerHTML = CP_PALETTE.map(hex =>
+                `<button type="button" class="cp-swatch" style="background:${hex};" title="${hex}" onclick="pickColorHex('${hex}')"></button>`
+            ).join('');
+
+            document.addEventListener('pointerdown', (e) => {
+                const pop = document.getElementById('colorPickerPopover');
+                if (!pop.classList.contains('open')) return;
+                if (e.target.closest('#colorPickerPopover') || e.target.closest('.color-swatch-btn')) return;
+                closeCustomColorPicker();
             });
         }
+
+        function openCustomColorPicker(btnEl, stateKey, customItemId = null, customField = null) {
+            activeColorTarget = { btnEl, stateKey, customItemId, customField };
+            const pop = document.getElementById('colorPickerPopover');
+            let currentHex = btnEl.dataset.colorValue || '#2563eb';
+            if (stateKey && state[stateKey]) currentHex = state[stateKey];
+            if (customItemId && customField) {
+                const item = (state.customItems || []).find(c => c.id === customItemId);
+                if (item && item[customField]) currentHex = item[customField];
+            }
+
+            syncColorPickerUI(normalizeHex(currentHex));
+            pop.classList.add('open');
+
+            const rect = btnEl.getBoundingClientRect();
+            const popW = 248, popH = 310;
+            let left = rect.left;
+            let top = rect.bottom + 6;
+            if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+            if (left < 10) left = 10;
+            if (top + popH > window.innerHeight - 10) top = Math.max(10, rect.top - popH - 6);
+            pop.style.left = left + 'px';
+            pop.style.top = top + 'px';
+        }
+
+        function closeCustomColorPicker() {
+            document.getElementById('colorPickerPopover').classList.remove('open');
+            activeColorTarget = null;
+        }
+
+        function pickColorHex(hex) {
+            const norm = normalizeHex(hex);
+            syncColorPickerUI(norm);
+            applyColorToActiveInput(norm);
+        }
+
+        function onColorSliderChange() {
+            const h = Number(document.getElementById('cpHue').value);
+            const s = Number(document.getElementById('cpSat').value);
+            const l = Number(document.getElementById('cpLight').value);
+            const hex = hslToHex(h, s, l);
+            document.getElementById('cpPreviewDot').style.background = hex;
+            document.getElementById('cpHexInput').value = hex.toUpperCase();
+            applyColorToActiveInput(hex);
+        }
+
+        function onColorHexInput(val) {
+            const cleaned = val.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(cleaned)) {
+                const hex = cleaned.toLowerCase();
+                syncColorPickerUI(hex, false);
+                applyColorToActiveInput(hex);
+            }
+        }
+
+        function applyColorToActiveInput(hex) {
+            if (!activeColorTarget) return;
+            const { btnEl, stateKey, customItemId, customField } = activeColorTarget;
+            setSwatchBtnColor(btnEl, hex);
+            if (stateKey) {
+                updateState(stateKey, hex);
+            } else if (customItemId && customField) {
+                updateCustomItem(customItemId, customField, hex);
+                if (customField === 'bgColor') updateCustomItem(customItemId, 'transparent', false);
+            }
+        }
+
+        function syncColorPickerUI(hex, updateHexField = true) {
+            const { h, s, l } = hexToHsl(hex);
+            document.getElementById('cpHue').value = Math.round(h);
+            document.getElementById('cpSat').value = Math.round(s);
+            document.getElementById('cpLight').value = Math.round(l);
+            document.getElementById('cpPreviewDot').style.background = hex;
+            if (updateHexField) {
+                document.getElementById('cpHexInput').value = hex.toUpperCase();
+            }
+        }
+
+        function normalizeHex(hex) {
+            if (/^#[0-9a-fA-F]{6}$/.test(hex)) return hex.toLowerCase();
+            return '#2563eb';
+        }
+
+        function hexToHsl(hex) {
+            const r = parseInt(hex.slice(1, 3), 16) / 255;
+            const g = parseInt(hex.slice(3, 5), 16) / 255;
+            const b = parseInt(hex.slice(5, 7), 16) / 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h = 0, s = 0, l = (max + min) / 2;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+                else if (max === g) h = ((b - r) / d + 2) * 60;
+                else h = ((r - g) / d + 4) * 60;
+            }
+            return { h, s: s * 100, l: l * 100 };
+        }
+
+        function hslToHex(h, s, l) {
+            s /= 100; l /= 100;
+            const k = n => (n + h / 30) % 12;
+            const a = s * Math.min(l, 1 - l);
+            const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+            const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+            return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+        }
+
+        // --- INIT ---
+        initCustomColorPicker();
+        syncControlsFromState();
+        renderReport();
     </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
