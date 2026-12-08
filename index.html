@@ -1759,28 +1759,172 @@
         .ff-handle[data-dir="sw"] { bottom: -7px; left: -7px; cursor: nesw-resize; }
         .ff-handle[data-dir="w"]  { top: calc(50% - 7px); left: -7px; cursor: ew-resize; }
 
-        /* Responsive Mobile (only stack on very narrow phone screens) */
-        @media (max-width: 560px) {
+        /* =================================================================
+           4. QUICK MODE & MOBILE-FIRST EXPERIENCE (<= 768px)
+        ================================================================= */
+        .app-mode-btn {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+
+        .app-mode-btn:hover {
+            background: #dbeafe;
+        }
+
+        body.quick-mode .studio-only {
+            display: none !important;
+        }
+
+        body.quick-mode .tabs {
+            display: none !important;
+        }
+
+        body.quick-mode .preview-bar,
+        body.quick-mode .hidden-restore-bar {
+            display: none !important;
+        }
+
+        body.quick-mode #report.freeform-mode [data-block-id] {
+            cursor: default !important;
+        }
+
+        body.quick-mode #report.freeform-mode [data-block-id]:hover {
+            outline: none !important;
+        }
+
+        body.quick-mode #freeformOverlay {
+            display: none !important;
+        }
+
+        .quick-mode-banner {
+            display: none;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            border-radius: 9px;
+            padding: 8px 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        body.quick-mode .quick-mode-banner {
+            display: flex;
+        }
+
+        /* Mobile Bottom Navigation Bar (hidden on desktop) */
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 90;
+            background: #ffffff;
+            border-top: 1px solid #cbd5e1;
+            padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.1);
+            grid-template-columns: 1fr 1fr 1.15fr;
+            gap: 8px;
+        }
+
+        .mob-nav-btn {
+            font-family: 'Sarabun', sans-serif;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
+            border-radius: 10px;
+            padding: 9px 6px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .mob-nav-btn.active {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+
+        .mob-nav-btn.save {
+            background: var(--ui-success);
+            border-color: var(--ui-success);
+            color: #ffffff;
+        }
+
+        /* Responsive Mobile / Narrow Tablet (<= 768px) */
+        @media (max-width: 768px) {
             body {
-                height: auto;
-                overflow: auto;
+                height: 100dvh;
+                height: 100vh;
+                overflow: hidden;
             }
             .topbar {
-                flex-wrap: wrap;
+                padding: 8px 10px;
+            }
+            .brand-sub,
+            .topbar-divider,
+            #btnCopyImg,
+            #btnDownloadImg {
+                display: none !important;
+            }
+            .brand-title {
+                font-size: 16px;
             }
             .workspace {
                 grid-template-columns: 1fr;
-                overflow: visible;
+                padding-bottom: 62px;
             }
             .editor-panel {
-                height: auto;
-                overflow: visible;
                 border-right: none;
-                border-bottom: 1px solid var(--ui-border);
+                width: 100%;
+            }
+            .tab-content-wrap {
+                padding: 12px 12px 24px;
+            }
+            input[type="text"],
+            input[type="number"],
+            input[type="date"],
+            select,
+            textarea {
+                font-size: 16px;
+                padding: 9px 10px;
             }
             .preview-stage {
-                height: auto;
-                padding: 12px 10px 30px;
+                padding: 10px 8px 20px;
+            }
+            /* Toggle between Form View and Preview View on Mobile */
+            body.mobile-view-form .preview-stage {
+                display: none !important;
+            }
+            body.mobile-view-preview .editor-panel {
+                display: none !important;
+            }
+            .mobile-bottom-nav {
+                display: grid;
+            }
+            .toast {
+                bottom: 74px;
+                left: 12px;
+                right: 12px;
+                text-align: center;
+            }
+            .modal-backdrop {
+                padding: 6px;
+            }
+            .a4t-modal {
+                height: 92vh;
+                max-width: 100%;
+                border-radius: 12px;
             }
         }
     </style>
@@ -1797,12 +1941,13 @@
                     <div class="brand-sub">ระบบสร้างและปรับแต่งรายงานสถานการณ์ฝุ่น PM2.5</div>
                 </div>
             </div>
-            <div class="topbar-divider"></div>
-            <button class="btn btn-sm" id="btnUndo" onclick="undo()" disabled title="เลิกทำ (Ctrl+Z)">↩</button>
-            <button class="btn btn-sm" id="btnRedo" onclick="redo()" disabled title="ทำซ้ำ (Ctrl+Y)">↪</button>
+            <div class="topbar-divider studio-only"></div>
+            <button class="btn btn-sm studio-only" id="btnUndo" onclick="undo()" disabled title="เลิกทำ (Ctrl+Z)">↩</button>
+            <button class="btn btn-sm studio-only" id="btnRedo" onclick="redo()" disabled title="ทำซ้ำ (Ctrl+Y)">↪</button>
         </div>
         <div class="toolbar-actions">
-            <div class="dropdown-wrap">
+            <button class="btn btn-sm app-mode-btn" id="btnAppMode" onclick="toggleAppMode()" title="สลับระหว่างโหมดกรอกด่วน (เหมาะกับมือถือ) และโหมดสตูดิโอ">📱 กรอกด่วน</button>
+            <div class="dropdown-wrap studio-only">
                 <button class="btn btn-sm" id="btnFileMenu" onclick="toggleFileMenu(event)">📁 ไฟล์ ▾</button>
                 <div class="dropdown-menu" id="fileDropdownMenu">
                     <button type="button" class="dropdown-item" onclick="closeFileMenu(); exportTemplateJSON()">💾 บันทึก Template (.json)</button>
@@ -1828,6 +1973,10 @@
             </div>
 
             <div class="tab-content-wrap">
+                <div class="quick-mode-banner">
+                    <span>📱 <strong>โหมดกรอกด่วน:</strong> กรอกค่าแล้วกดบันทึกภาพได้ทันที</span>
+                    <button type="button" class="btn btn-sm" onclick="setAppMode('studio')">🎨 แต่งดีไซน์</button>
+                </div>
                 <!-- TAB 1: DATA -->
                 <div id="tab-data" class="tab-pane active">
                     <div class="section-card">
@@ -2327,6 +2476,13 @@
     </div>
 
     <div class="toast" id="toast"></div>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (<= 768px) -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav">
+        <button type="button" class="mob-nav-btn active" id="mobBtnForm" onclick="setMobileView('form')">✏️ กรอกข้อมูล</button>
+        <button type="button" class="mob-nav-btn" id="mobBtnPreview" onclick="setMobileView('preview')">🖼️ ดูตัวอย่าง</button>
+        <button type="button" class="mob-nav-btn save" id="mobBtnSave" onclick="downloadImage()">📸 บันทึกภาพ</button>
+    </nav>
 
     <!-- AIR4THAI LIVE VIEWER MODAL (On-demand only, never auto-fills) -->
     <div class="modal-backdrop" id="air4thaiModal" onclick="if (event.target === this) closeAir4ThaiModal()">
@@ -3731,7 +3887,7 @@
         let dragState = null;
 
         document.getElementById('report').addEventListener('pointerdown', (e) => {
-            if (state.layoutMode !== 'freeform') return;
+            if (state.layoutMode !== 'freeform' || appMode === 'quick') return;
             if (e.target.closest('.ff-toolbar')) return;
 
             const handle = e.target.closest('.ff-handle');
@@ -3958,6 +4114,12 @@
             const prevBoxH = scaleBox.style.height;
             const prevShadow = report.style.boxShadow;
             const wasSelected = overlay.classList.contains('active');
+            const wasMobileForm = document.body.classList.contains('mobile-view-form');
+
+            if (wasMobileForm) {
+                document.body.classList.remove('mobile-view-form');
+                document.body.classList.add('mobile-view-preview');
+            }
 
             overlay.classList.remove('active');
             wrap.style.transform = 'scale(1)';
@@ -3981,6 +4143,10 @@
                 scaleBox.style.height = prevBoxH;
                 report.style.boxShadow = prevShadow;
                 if (wasSelected) overlay.classList.add('active');
+                if (wasMobileForm) {
+                    document.body.classList.remove('mobile-view-preview');
+                    document.body.classList.add('mobile-view-form');
+                }
             }
         }
 
@@ -4404,9 +4570,51 @@
             showToast(`คัดลอกค่า ${pmValue} µg/m³ ใส่สถานีที่ ${stationIndex + 1} แล้ว`);
         }
 
+        // --- APP MODE (Quick Mobile Mode vs Full Studio Mode) ---
+        let appMode = window.innerWidth <= 768 ? 'quick' : 'studio';
+        let mobileView = 'form';
+
+        function setAppMode(mode) {
+            appMode = mode;
+            const isQuick = mode === 'quick';
+            document.body.classList.toggle('quick-mode', isQuick);
+            if (isQuick) {
+                switchTab('data');
+                selectBlock(null);
+            }
+            const btn = document.getElementById('btnAppMode');
+            if (btn) {
+                btn.textContent = isQuick ? '🎨 สตูดิโอ' : '📱 กรอกด่วน';
+            }
+            const mobFormBtn = document.getElementById('mobBtnForm');
+            if (mobFormBtn) {
+                mobFormBtn.textContent = isQuick ? '✏️ กรอกข้อมูล' : '⚙️ ตั้งค่า';
+            }
+            updatePreviewZoom();
+        }
+
+        function toggleAppMode() {
+            const next = appMode === 'quick' ? 'studio' : 'quick';
+            setAppMode(next);
+            showToast(next === 'quick' ? 'สลับเป็นโหมดกรอกด่วนแล้ว' : 'เปิดโหมดสตูดิโอ (ปรับแต่งเต็มรูปแบบ) แล้ว');
+        }
+
+        function setMobileView(view) {
+            mobileView = view;
+            document.body.classList.toggle('mobile-view-form', view === 'form');
+            document.body.classList.toggle('mobile-view-preview', view === 'preview');
+            document.getElementById('mobBtnForm')?.classList.toggle('active', view === 'form');
+            document.getElementById('mobBtnPreview')?.classList.toggle('active', view === 'preview');
+            if (view === 'preview') {
+                setTimeout(updatePreviewZoom, 30);
+            }
+        }
+
         // --- INIT ---
         initCustomColorPicker();
         syncControlsFromState();
+        setAppMode(appMode);
+        setMobileView('form');
         renderReport();
     </script>
 </body>
