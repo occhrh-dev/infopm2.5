@@ -1568,6 +1568,44 @@
             background: #fef3c7;
         }
 
+        /* Out-of-Bounds Warning & Pull-Back Bar */
+        .overflow-alert-bar {
+            width: 100%;
+            max-width: 980px;
+            display: none;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: #fef2f2;
+            border: 1.5px solid #fca5a5;
+            color: #991b1b;
+            border-radius: 9px;
+            padding: 6px 10px;
+            margin-bottom: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        .overflow-alert-bar.show {
+            display: flex;
+        }
+
+        .pullback-chip {
+            font-family: 'Sarabun', sans-serif;
+            background: #ffffff;
+            border: 1px solid #ef4444;
+            color: #b91c1c;
+            border-radius: 99px;
+            padding: 2px 9px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .pullback-chip:hover {
+            background: #fee2e2;
+        }
+
         #report.freeform-mode [data-block-id] {
             position: absolute !important;
             margin: 0 !important;
@@ -2499,6 +2537,7 @@
             </div>
 
             <div class="hidden-restore-bar" id="hiddenRestoreBar"></div>
+            <div class="overflow-alert-bar" id="overflowAlertBar"></div>
 
             <div class="preview-scale-box" id="previewScaleBox">
                 <div class="preview-canvas-outer" id="previewZoomWrap">
@@ -3476,6 +3515,112 @@
             applyFreeformStyles();
 
             updatePreviewZoom();
+            requestAnimationFrame(checkOverflowElements);
+        }
+
+        // =================================================================
+        // OUT-OF-BOUNDS DETECTOR & 1-CLICK PULL-BACK RECOVERY
+        // =================================================================
+        function checkOverflowElements() {
+            const bar = document.getElementById('overflowAlertBar');
+            const report = document.getElementById('report');
+            if (!bar || !report) return;
+
+            const paperW = report.offsetWidth || 794;
+            const paperH = report.offsetHeight || 1123;
+            const reportRect = report.getBoundingClientRect();
+            if (reportRect.width === 0 || reportRect.height === 0) return;
+
+            const scale = reportRect.width / paperW;
+            const clipped = [];
+
+            report.querySelectorAll('[data-block-id]').forEach(el => {
+                const cs = window.getComputedStyle(el);
+                if (cs.display === 'none' || cs.visibility === 'hidden') return;
+                const r = el.getBoundingClientRect();
+                if (r.width === 0 && r.height === 0) return;
+
+                const left = Math.round((r.left - reportRect.left) / scale);
+                const top = Math.round((r.top - reportRect.top) / scale);
+                const right = Math.round((r.right - reportRect.left) / scale);
+                const bottom = Math.round((r.bottom - reportRect.top) / scale);
+
+                // Trigger if meaningfully outside the paper (> 6px tolerance)
+                if (right > paperW + 6 || bottom > paperH + 6 || left < -6 || top < -6) {
+                    clipped.push({
+                        id: el.dataset.blockId,
+                        label: el.dataset.blockLabel || el.dataset.blockId,
+                        fullyHidden: top >= paperH - 2 || bottom <= 2 || left >= paperW - 2 || right <= 2
+                    });
+                }
+            });
+
+            if (clipped.length === 0) {
+                bar.classList.remove('show');
+                bar.innerHTML = '';
+                return;
+            }
+
+            bar.classList.add('show');
+            const chipsHtml = clipped.map(item =>
+                `<button type="button" class="pullback-chip" onclick="pullBlockIntoPaper('${escapeAttr(item.id)}')" title="ดึงกลับเข้ามาในกรอบกระดาษ">📥 ${escapeHtml(item.label)}${item.fullyHidden ? ' (หลุดขอบ)' : ''}</button>`
+            ).join('');
+
+            bar.innerHTML = `
+                <span>⚠️ ตกขอบกระดาษ ${clipped.length} ชิ้น:</span>
+                ${chipsHtml}
+                <div style="display:flex; gap:4px; margin-left:auto; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm" style="padding:2px 8px; font-size:12px;" onclick="pullAllBlocksIntoPaper()">📥 ดึงทั้งหมดเข้ากรอบ</button>
+                    <button type="button" class="btn btn-sm" style="padding:2px 8px; font-size:12px;" onclick="setCanvasSize('auto')">↕️ ปรับสูงอัตโนมัติ</button>
+                </div>
+            `;
+        }
+
+        function pullBlockIntoPaper(blockId) {
+            if (state.layoutMode !== 'freeform') {
+                if (!hasGranularFreeformLayout()) snapshotAutoLayout();
+                state.layoutMode = 'freeform';
+            }
+            const report = document.getElementById('report');
+            const paperW = report.offsetWidth || 794;
+            const paperH = (CANVAS_DIMS[state.canvasSize]?.h) || report.offsetHeight || 1123;
+            const box = state.freeformLayout[blockId];
+            if (!box) return;
+
+            const pad = 12;
+            box.width = Math.min(box.width, paperW - pad * 2);
+            box.height = Math.min(box.height, paperH - pad * 2);
+            box.left = Math.max(pad, Math.min(box.left, paperW - box.width - pad));
+            box.top = Math.max(pad, Math.min(box.top, paperH - box.height - pad));
+            box.zIndex = getNextZIndex();
+
+            saveState();
+            renderReport();
+            selectBlock(blockId);
+            showToast('ดึงชิ้นงานกลับเข้ามาในกรอบกระดาษแล้ว');
+        }
+
+        function pullAllBlocksIntoPaper() {
+            if (state.layoutMode !== 'freeform') {
+                if (!hasGranularFreeformLayout()) snapshotAutoLayout();
+                state.layoutMode = 'freeform';
+            }
+            const report = document.getElementById('report');
+            const paperW = report.offsetWidth || 794;
+            const paperH = (CANVAS_DIMS[state.canvasSize]?.h) || report.offsetHeight || 1123;
+            const pad = 12;
+
+            Object.values(state.freeformLayout || {}).forEach(box => {
+                if (!box) return;
+                box.width = Math.min(box.width, paperW - pad * 2);
+                box.height = Math.min(box.height, paperH - pad * 2);
+                box.left = Math.max(pad, Math.min(box.left, paperW - box.width - pad));
+                box.top = Math.max(pad, Math.min(box.top, paperH - box.height - pad));
+            });
+
+            saveState();
+            renderReport();
+            showToast('ดึงชิ้นงานทั้งหมดกลับเข้ามาในกรอบกระดาษแล้ว');
         }
 
         const HIDDEN_LABELS = [
@@ -4014,6 +4159,7 @@
             const box = state.freeformLayout[selectedBlockId];
             setSelectedWidth(box.width + deltaW);
             saveState(true);
+            checkOverflowElements();
         }
 
         function nudgeSelected(dx, dy) {
@@ -4023,6 +4169,7 @@
             box.top += dy;
             applyFreeformStyles();
             saveState(true);
+            checkOverflowElements();
         }
 
         function changeSelectedLayer(delta) {
@@ -4175,6 +4322,7 @@
             if (!dragState) return;
             dragState = null;
             saveState();
+            checkOverflowElements();
         });
 
         // Global Keyboard Shortcuts: Undo/Redo + Arrow key nudging in Freeform Mode
@@ -4795,7 +4943,10 @@
             document.getElementById('mobBtnForm')?.classList.toggle('active', view === 'form');
             document.getElementById('mobBtnPreview')?.classList.toggle('active', view === 'preview');
             if (view === 'preview') {
-                setTimeout(updatePreviewZoom, 30);
+                setTimeout(() => {
+                    updatePreviewZoom();
+                    checkOverflowElements();
+                }, 30);
             }
         }
 
