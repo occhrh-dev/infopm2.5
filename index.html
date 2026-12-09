@@ -2068,6 +2068,58 @@
                 border-radius: 12px;
             }
         }
+        /* Cloud Sync Pill & Popover */
+        .cloud-sync-btn {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #15803d;
+            font-weight: 700;
+            max-width: 170px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .cloud-sync-btn:hover { background: #dcfce7; border-color: #86efac; }
+        .cloud-sync-btn.syncing {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+        .cloud-sync-btn.error {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+        .cloud-menu {
+            min-width: 248px;
+            padding: 10px;
+            gap: 8px;
+        }
+        .cloud-status-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12.5px;
+            color: #334155;
+            line-height: 1.45;
+        }
+        .cloud-status-box strong { color: #0f172a; }
+        .cloud-profile-row {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .cloud-profile-row input {
+            padding: 5px 8px;
+            font-size: 13px;
+        }
+        @media (max-width: 768px) {
+            .cloud-sync-btn {
+                padding: 5px 8px;
+                font-size: 12.5px;
+                max-width: 118px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -2087,6 +2139,33 @@
             <button class="btn btn-sm studio-only" id="btnRedo" onclick="redo()" disabled title="ทำซ้ำ (Ctrl+Y)">↪</button>
         </div>
         <div class="toolbar-actions">
+            <div class="dropdown-wrap">
+                <button class="btn btn-sm cloud-sync-btn" id="btnCloudSync" onclick="toggleCloudMenu(event)" title="ซิงค์ข้อมูลระหว่างคอมและมือถือผ่าน Cloudflare">☁️ ซิงค์</button>
+                <div class="dropdown-menu cloud-menu" id="cloudDropdownMenu" onclick="event.stopPropagation()">
+                    <div class="cloud-status-box" id="cloudStatusBox">
+                        <strong>☁️ Cloud Sync (คอม ↔ มือถือ)</strong><br>
+                        <span id="cloudStatusDetail">กำลังตรวจสอบข้อมูลล่าสุด...</span>
+                    </div>
+                    <div class="field" style="margin:0;">
+                        <label style="font-size:12px; margin-bottom:3px;">ห้องซิงค์ของทีม (ใช้ชื่อเดียวกันทุกเครื่อง)</label>
+                        <div class="cloud-profile-row">
+                            <input type="text" id="cloudProfileInput" value="default" placeholder="default" onkeydown="if(event.key==='Enter'){applyCloudProfile();}">
+                            <button type="button" class="btn btn-sm" onclick="applyCloudProfile()">ใช้ห้องนี้</button>
+                        </div>
+                    </div>
+                    <div class="toggle-row" style="padding:2px 0; border:none;">
+                        <span class="toggle-label" style="font-size:13px;">ซิงค์อัตโนมัติเมื่อแก้ไข</span>
+                        <label class="switch">
+                            <input type="checkbox" id="toggleAutoSync" checked onchange="setAutoSyncEnabled(this.checked)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="pushStateToCloud({ manual: true })">⬆️ บันทึกขึ้น Cloud ทันที</button>
+                        <button type="button" class="btn btn-sm" onclick="pullStateFromCloud({ manual: true })">⬇️ ดึงข้อมูลล่าสุดจาก Cloud</button>
+                    </div>
+                </div>
+            </div>
             <button class="btn btn-sm app-mode-btn" id="btnAppMode" onclick="toggleAppMode()" title="สลับระหว่างโหมดกรอกด่วน (เหมาะกับมือถือ) และโหมดสตูดิโอ">📱 กรอกด่วน</button>
             <div class="dropdown-wrap studio-only">
                 <button class="btn btn-sm" id="btnFileMenu" onclick="toggleFileMenu(event)">📁 ไฟล์ ▾</button>
@@ -2949,14 +3028,32 @@
             }
         }
 
-        function saveState(recordHistory = true) {
+        function saveState(recordHistory = true, triggerCloud = true) {
             if (recordHistory) pushHistory();
+            saveLocalState(state);
+            if (triggerCloud && typeof scheduleCloudSync === 'function') {
+                scheduleCloudSync();
+            }
+        }
+
+        function saveLocalState(targetState) {
+            // 1. Save full state (including large custom images) to IndexedDB
+            idbPutState(targetState);
+            // 2. Best-effort mirror to localStorage for instant first-paint on reload
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(targetState));
             } catch (e) {
-                // If custom uploaded data URLs exceed localStorage quota, save without large data URLs
                 try {
-                    const slim = { ...state };
+                    const slim = {
+                        ...targetState,
+                        customItems: Array.isArray(targetState.customItems)
+                            ? targetState.customItems.map(item =>
+                                item?.type === 'image' && typeof item.src === 'string' && item.src.startsWith('data:')
+                                    ? { ...item, src: '' }
+                                    : item
+                            )
+                            : []
+                    };
                     ['logoLeftSrc', 'logoRightSrc', 'sidebarImgSrc', 'bannerImgSrc', 'tableImgSrc', 'customBgSrc'].forEach(k => {
                         if (typeof slim[k] === 'string' && slim[k].startsWith('data:')) {
                             slim[k] = DEFAULT_STATE[k];
@@ -2986,18 +3083,32 @@
             updateRangeLabels();
         }
 
-        // --- FILE DROPDOWN MENU ---
+        // --- FILE & CLOUD DROPDOWN MENUS ---
         function toggleFileMenu(e) {
             e.stopPropagation();
+            closeCloudMenu();
             document.getElementById('fileDropdownMenu').classList.toggle('open');
         }
 
         function closeFileMenu() {
-            document.getElementById('fileDropdownMenu').classList.remove('open');
+            document.getElementById('fileDropdownMenu')?.classList.remove('open');
+        }
+
+        function toggleCloudMenu(e) {
+            e.stopPropagation();
+            closeFileMenu();
+            document.getElementById('cloudDropdownMenu').classList.toggle('open');
+        }
+
+        function closeCloudMenu() {
+            document.getElementById('cloudDropdownMenu')?.classList.remove('open');
         }
 
         document.addEventListener('click', (e) => {
-            if (!e.target.closest('.dropdown-wrap')) closeFileMenu();
+            if (!e.target.closest('.dropdown-wrap')) {
+                closeFileMenu();
+                closeCloudMenu();
+            }
         });
 
         // --- CANVAS SIZE & ORIENTATION ---
@@ -3239,19 +3350,32 @@
             });
         }
 
+        function setImageSrcWithCors(imgEl, src) {
+            if (!imgEl || !src) return;
+            const isRemote = /^https?:\/\//i.test(src);
+            if (isRemote) {
+                imgEl.crossOrigin = 'anonymous';
+            } else {
+                imgEl.removeAttribute('crossorigin');
+            }
+            if (imgEl.getAttribute('src') !== src) {
+                imgEl.src = src;
+            }
+        }
+
         function setTrimmedImgElement(imgEl, rawSrc) {
             if (!imgEl || !rawSrc) return;
             if (imgEl.dataset.rawSrc === rawSrc) return;
             imgEl.dataset.rawSrc = rawSrc;
             if (trimmedImageCache.has(rawSrc)) {
-                imgEl.src = trimmedImageCache.get(rawSrc).src;
+                setImageSrcWithCors(imgEl, trimmedImageCache.get(rawSrc).src);
                 return;
             }
-            imgEl.src = rawSrc;
+            setImageSrcWithCors(imgEl, rawSrc);
             autoTrimImageSrc(rawSrc).then(res => {
                 if (imgEl.dataset.rawSrc !== rawSrc) return;
                 if (res.src !== rawSrc) {
-                    imgEl.src = res.src;
+                    setImageSrcWithCors(imgEl, res.src);
                     // If currently in freeform mode and this image's block is sized too wide/tall, fit its box snugly
                     const blockEl = imgEl.closest('[data-block-id]');
                     if (blockEl && state.layoutMode === 'freeform') {
@@ -3456,7 +3580,7 @@
             const sidebarImgEl = document.getElementById('rptSidebarImg');
             sidebarEl.style.display = state.showSidebar ? 'flex' : 'none';
             mainEl.classList.toggle('no-sidebar', !state.showSidebar);
-            sidebarImgEl.src = state.sidebarImgSrc;
+            setImageSrcWithCors(sidebarImgEl, state.sidebarImgSrc);
             sidebarImgEl.style.maxHeight = state.sidebarMaxHeight + 'px';
 
             const activeStations = state.stations.filter(s => s.enabled && s.pm !== '' && !isNaN(parseFloat(s.pm)));
@@ -3486,12 +3610,12 @@
             // Banner & Advice Table
             document.getElementById('rptBannerWrap').style.display = state.showBanner ? 'flex' : 'none';
             const bannerImg = document.getElementById('rptBannerImg');
-            bannerImg.src = state.bannerImgSrc;
+            setImageSrcWithCors(bannerImg, state.bannerImgSrc);
             bannerImg.style.maxHeight = state.bannerMaxHeight + 'px';
 
             document.getElementById('rptTableWrap').style.display = state.showTable ? 'flex' : 'none';
             const tableImg = document.getElementById('rptTableImg');
-            tableImg.src = state.tableImgSrc;
+            setImageSrcWithCors(tableImg, state.tableImgSrc);
             tableImg.style.maxHeight = state.tableMaxHeight + 'px';
 
             // Footer
@@ -3696,9 +3820,10 @@
                 };
                 const styleStr = `left:${box.left}px; top:${box.top}px; width:${box.width}px; height:${box.height}px; z-index:${box.zIndex || 50};`;
                 if (item.type === 'image') {
+                    const corsAttr = /^https?:\/\//i.test(item.src || '') ? ' crossorigin="anonymous"' : '';
                     return `
                         <div class="rpt-custom-item rpt-custom-img-wrap" data-block-id="${escapeAttr(blockId)}" data-block-label="${escapeAttr(item.label || 'รูป/โลโก้เพิ่มเติม')}" style="${styleStr}">
-                            <img src="${item.src}" alt="${escapeAttr(item.label || 'Custom Image')}">
+                            <img src="${item.src}"${corsAttr} alt="${escapeAttr(item.label || 'Custom Image')}">
                         </div>
                     `;
                 }
@@ -4572,9 +4697,11 @@
         function resetToDefault() {
             if (!confirm('ต้องการคืนค่าการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้นใช่หรือไม่?')) return;
             localStorage.removeItem(STORAGE_KEY);
+            idbClearState();
             state = structuredClone(DEFAULT_STATE);
             syncControlsFromState();
             renderReport();
+            saveState(true, true);
             showToast('คืนค่าเริ่มต้นเรียบร้อยแล้ว');
         }
 
@@ -4804,6 +4931,7 @@
             bodyEl.innerHTML = `<div class="a4t-status">⏳ กำลังดึงข้อมูลสดจาก Air4Thai...</div>`;
 
             const endpoints = [
+                `${CLOUD_SYNC_API}/api/air4thai${forceRefresh ? '?refresh=1' : ''}`,
                 AIR4THAI_API_URL,
                 'https://corsproxy.io/?url=' + encodeURIComponent(AIR4THAI_API_URL),
                 'https://api.allorigins.win/raw?url=' + encodeURIComponent(AIR4THAI_API_URL)
@@ -4950,12 +5078,312 @@
             }
         }
 
+        // =================================================================
+        // INDEXEDDB LOCAL BACKUP + CLOUDFLARE WORKER CLOUD SYNC
+        // =================================================================
+        const CLOUD_SYNC_API = 'https://infopm25-sync.occ-hrh.workers.dev';
+        const CLOUD_PROFILE_KEY = 'pm25_cloud_profile_v1';
+        const CLOUD_AUTOSYNC_KEY = 'pm25_cloud_autosync_v1';
+        const IDB_NAME = 'pm25_infographic_studio_db';
+        const IDB_STORE = 'kv';
+
+        let cloudProfile = (new URLSearchParams(location.search).get('room') || localStorage.getItem(CLOUD_PROFILE_KEY) || 'default')
+            .trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
+        let cloudAutoSync = localStorage.getItem(CLOUD_AUTOSYNC_KEY) !== '0';
+        let cloudSyncTimer = null;
+        let cloudSyncInFlight = false;
+        let cloudSyncPending = false;
+        let cloudLastUpdatedAt = null;
+        let cloudHasUnsyncedEdits = false;
+        let lastCloudCheckAt = 0;
+
+        function openStudioIDB() {
+            return new Promise((resolve) => {
+                if (!('indexedDB' in window)) return resolve(null);
+                try {
+                    const req = indexedDB.open(IDB_NAME, 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            db.createObjectStore(IDB_STORE);
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                } catch {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function idbPutState(targetState) {
+            const db = await openStudioIDB();
+            if (!db) return;
+            try {
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(targetState, STORAGE_KEY);
+            } catch {}
+        }
+
+        async function idbGetState() {
+            const db = await openStudioIDB();
+            if (!db) return null;
+            return new Promise((resolve) => {
+                try {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => resolve(null);
+                } catch {
+                    resolve(null);
+                }
+            });
+        }
+
+        async function idbClearState() {
+            const db = await openStudioIDB();
+            if (!db) return;
+            try {
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).delete(STORAGE_KEY);
+            } catch {}
+        }
+
+        function formatSyncTime(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return '';
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm} น.`;
+        }
+
+        function setCloudUiStatus(mode, detailText) {
+            const btn = document.getElementById('btnCloudSync');
+            const detail = document.getElementById('cloudStatusDetail');
+            if (btn) {
+                btn.classList.remove('syncing', 'error');
+                if (mode === 'syncing') {
+                    btn.classList.add('syncing');
+                    btn.textContent = '⏳ กำลังซิงค์...';
+                } else if (mode === 'error') {
+                    btn.classList.add('error');
+                    btn.textContent = '⚠️ ออฟไลน์';
+                } else if (mode === 'synced') {
+                    const t = formatSyncTime(cloudLastUpdatedAt);
+                    btn.textContent = t ? `☁️ ${t}` : '☁️ ซิงค์แล้ว';
+                } else {
+                    btn.textContent = '☁️ Cloud';
+                }
+            }
+            if (detail && detailText) {
+                detail.textContent = detailText;
+            }
+        }
+
+        function setAutoSyncEnabled(enabled) {
+            cloudAutoSync = Boolean(enabled);
+            localStorage.setItem(CLOUD_AUTOSYNC_KEY, cloudAutoSync ? '1' : '0');
+            showToast(cloudAutoSync ? 'เปิดซิงค์อัตโนมัติแล้ว' : 'ปิดซิงค์อัตโนมัติแล้ว (กดปุ่มบันทึกขึ้น Cloud เองได้)');
+        }
+
+        function applyCloudProfile() {
+            const input = document.getElementById('cloudProfileInput');
+            const cleaned = (input?.value || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
+            cloudProfile = cleaned;
+            if (input) input.value = cleaned;
+            localStorage.setItem(CLOUD_PROFILE_KEY, cleaned);
+            cloudLastUpdatedAt = null;
+            pullStateFromCloud({ manual: true });
+        }
+
+        function mergeWithDefaultState(rawObj) {
+            if (!rawObj || typeof rawObj !== 'object') return structuredClone(DEFAULT_STATE);
+            return {
+                ...structuredClone(DEFAULT_STATE),
+                ...rawObj,
+                date: rawObj.date || getTodayISO(),
+                stations: Array.isArray(rawObj.stations) && rawObj.stations.length
+                    ? rawObj.stations
+                    : structuredClone(DEFAULT_STATE.stations),
+                customItems: Array.isArray(rawObj.customItems) ? rawObj.customItems : []
+            };
+        }
+
+        async function uploadDataUrlAsset(dataUrl) {
+            if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return dataUrl;
+            const res = await fetch(`${CLOUD_SYNC_API}/api/assets`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ dataUrl })
+            });
+            if (!res.ok) throw new Error('Asset upload HTTP ' + res.status);
+            const json = await res.json();
+            if (!json?.ok || !json?.url) throw new Error('Invalid asset upload response');
+            return json.url;
+        }
+
+        async function offloadEmbeddedImagesToCloud(targetState) {
+            const imgKeys = ['logoLeftSrc', 'logoRightSrc', 'sidebarImgSrc', 'bannerImgSrc', 'tableImgSrc', 'customBgSrc'];
+            let changed = false;
+            for (const key of imgKeys) {
+                if (typeof targetState[key] === 'string' && targetState[key].startsWith('data:image/')) {
+                    targetState[key] = await uploadDataUrlAsset(targetState[key]);
+                    changed = true;
+                }
+            }
+            if (Array.isArray(targetState.customItems)) {
+                for (const item of targetState.customItems) {
+                    if (item?.type === 'image' && typeof item.src === 'string' && item.src.startsWith('data:image/')) {
+                        item.src = await uploadDataUrlAsset(item.src);
+                        changed = true;
+                    }
+                }
+            }
+            return changed;
+        }
+
+        function scheduleCloudSync() {
+            cloudHasUnsyncedEdits = true;
+            if (!cloudAutoSync) {
+                setCloudUiStatus('idle', `มีการแก้ไขที่ยังไม่ซิงค์ (ห้อง: ${cloudProfile})`);
+                return;
+            }
+            clearTimeout(cloudSyncTimer);
+            setCloudUiStatus('syncing', `รอซิงค์ขึ้น Cloud (ห้อง: ${cloudProfile})...`);
+            cloudSyncTimer = setTimeout(() => {
+                pushStateToCloud({ manual: false });
+            }, 1200);
+        }
+
+        async function pushStateToCloud({ manual = false } = {}) {
+            if (cloudSyncInFlight) {
+                cloudSyncPending = true;
+                return;
+            }
+            cloudSyncInFlight = true;
+            setCloudUiStatus('syncing', `กำลังบันทึกลง Cloud (ห้อง: ${cloudProfile})...`);
+            try {
+                // Upload any embedded base64 images to Cloudflare KV asset URLs first
+                const uploadedAny = await offloadEmbeddedImagesToCloud(state);
+                if (uploadedAny) {
+                    saveLocalState(state);
+                }
+
+                const res = await fetch(`${CLOUD_SYNC_API}/api/state?profile=${encodeURIComponent(cloudProfile)}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ state })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const json = await res.json();
+                if (!json?.ok) throw new Error(json?.error || 'Save failed');
+
+                cloudLastUpdatedAt = json.updatedAt || new Date().toISOString();
+                cloudHasUnsyncedEdits = false;
+                lastCloudCheckAt = Date.now();
+                setCloudUiStatus('synced', `ซิงค์ล่าสุด ${formatSyncTime(cloudLastUpdatedAt)} • ห้อง: ${cloudProfile}`);
+                if (manual) {
+                    showToast('☁️ บันทึกขึ้น Cloud เรียบร้อยแล้ว (เปิดบนมือถือได้เลย)');
+                }
+            } catch (err) {
+                console.warn('Cloud push failed:', err);
+                setCloudUiStatus('error', `ซิงค์ไม่สำเร็จ (บันทึกในเครื่องไว้แล้ว)`);
+                if (manual) {
+                    showToast('⚠️ ไม่สามารถเชื่อมต่อ Cloud ได้ในขณะนี้');
+                }
+            } finally {
+                cloudSyncInFlight = false;
+                if (cloudSyncPending) {
+                    cloudSyncPending = false;
+                    pushStateToCloud({ manual: false });
+                }
+            }
+        }
+
+        async function pullStateFromCloud({ manual = false, onlyIfNewer = false } = {}) {
+            setCloudUiStatus('syncing', `กำลังดึงข้อมูลจาก Cloud (ห้อง: ${cloudProfile})...`);
+            try {
+                const res = await fetch(`${CLOUD_SYNC_API}/api/state?profile=${encodeURIComponent(cloudProfile)}`, {
+                    cache: 'no-store'
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const json = await res.json();
+                lastCloudCheckAt = Date.now();
+
+                if (!json?.exists || !json?.state) {
+                    setCloudUiStatus('idle', `ห้อง "${cloudProfile}" ยังไม่มีข้อมูลบน Cloud`);
+                    if (manual) {
+                        showToast(`ยังไม่มีข้อมูลในห้อง "${cloudProfile}" — กดบันทึกขึ้น Cloud ได้เลย`);
+                    }
+                    return false;
+                }
+
+                if (onlyIfNewer && cloudLastUpdatedAt && json.updatedAt === cloudLastUpdatedAt) {
+                    setCloudUiStatus('synced', `ซิงค์ล่าสุด ${formatSyncTime(cloudLastUpdatedAt)} • ห้อง: ${cloudProfile}`);
+                    return false;
+                }
+
+                isRestoringHistory = true;
+                state = mergeWithDefaultState(json.state);
+                cloudLastUpdatedAt = json.updatedAt || new Date().toISOString();
+                cloudHasUnsyncedEdits = false;
+                lastHistorySnapshot = JSON.stringify(state);
+                saveLocalState(state);
+                syncControlsFromState();
+                renderReport();
+                isRestoringHistory = false;
+
+                setCloudUiStatus('synced', `โหลดล่าสุด ${formatSyncTime(cloudLastUpdatedAt)} • ห้อง: ${cloudProfile}`);
+                if (manual) {
+                    showToast(`☁️ ดึงข้อมูลล่าสุดจากห้อง "${cloudProfile}" เรียบร้อยแล้ว`);
+                }
+                return true;
+            } catch (err) {
+                console.warn('Cloud pull failed:', err);
+                setCloudUiStatus('error', 'เชื่อมต่อ Cloud ไม่ได้ (ใช้ข้อมูลในเครื่อง)');
+                if (manual) {
+                    showToast('⚠️ ดึงข้อมูลจาก Cloud ไม่สำเร็จ');
+                }
+                return false;
+            }
+        }
+
+        async function initCloudSync() {
+            const profInput = document.getElementById('cloudProfileInput');
+            if (profInput) profInput.value = cloudProfile;
+            const autoToggle = document.getElementById('toggleAutoSync');
+            if (autoToggle) autoToggle.checked = cloudAutoSync;
+
+            // 1. Restore richer local copy from IndexedDB first (in case localStorage stripped images)
+            const idbState = await idbGetState();
+            if (idbState && typeof idbState === 'object') {
+                isRestoringHistory = true;
+                state = mergeWithDefaultState(idbState);
+                lastHistorySnapshot = JSON.stringify(state);
+                syncControlsFromState();
+                renderReport();
+                isRestoringHistory = false;
+            }
+
+            // 2. Pull latest shared team state from Cloudflare Cloud
+            await pullStateFromCloud({ manual: false });
+
+            // 3. Auto-check when returning to this tab (great when switching PC <-> Phone)
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible' && !cloudHasUnsyncedEdits && Date.now() - lastCloudCheckAt > 15000) {
+                    pullStateFromCloud({ manual: false, onlyIfNewer: true });
+                }
+            });
+        }
+
         // --- INIT ---
         initCustomColorPicker();
         syncControlsFromState();
         setAppMode(appMode);
         setMobileView('form');
         renderReport();
+        initCloudSync();
     </script>
 </body>
 </html>
