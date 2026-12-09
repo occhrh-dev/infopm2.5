@@ -2277,6 +2277,41 @@
         body.quick-mode .block-inspector-bar {
             display: none !important;
         }
+        .trend-compare-box {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 8px;
+            padding: 7px 9px;
+            margin-bottom: 8px;
+            font-size: 12.5px;
+            color: #0c4a6e;
+            line-height: 1.45;
+        }
+        .trend-compare-box.up {
+            background: #fff7ed;
+            border-color: #fed7aa;
+            color: #9a3412;
+        }
+        .trend-compare-box.down {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            color: #166534;
+        }
+        .trend-compare-box.empty {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            color: #475569;
+        }
+        .trend-auto-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 7px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+        }
         @media (max-width: 768px) {
             .cloud-sync-btn {
                 padding: 5px 8px;
@@ -2426,10 +2461,20 @@
                             </label>
                         </div>
                         <div class="field">
-                            <input type="text" id="trendTextInput" placeholder="เช่น แนวโน้มลดลงจากเมื่อวาน กลุ่มเสี่ยงควรเฝ้าระวัง" oninput="updateState('trendText', this.value)">
+                            <div class="trend-auto-row">
+                                <label style="display:flex; align-items:center; gap:5px; margin:0; cursor:pointer; font-weight:700;">
+                                    <input type="checkbox" id="autoTrendCheckbox" checked onchange="setAutoTrendEnabled(this.checked)">
+                                    <span>คำนวณแนวโน้มอัตโนมัติ (เทียบกับรอบก่อน)</span>
+                                </label>
+                                <button type="button" class="btn btn-sm" style="padding:2px 7px; font-size:11.5px;" onclick="applyAutoTrendText(true)" title="คำนวณข้อความจากประวัติที่บันทึกไว้">✨ คำนวณ</button>
+                            </div>
+                            <div class="trend-compare-box empty" id="trendCompareBox">
+                                ℹ️ ยังไม่มีประวัติรอบก่อนหน้า — เมื่อซิงค์หรือบันทึกภาพรอบนี้แล้ว รอบถัดไปจะเทียบให้โดยอัตโนมัติ
+                            </div>
+                            <input type="text" id="trendTextInput" placeholder="พิมพ์หมายเหตุเอง หรือเปิดคำนวณอัตโนมัติด้านบน" oninput="onManualTrendInput(this.value)">
                             <div class="chip-row">
-                                <button type="button" class="chip" onclick="setTrendPreset('แนวโน้มค่าฝุ่นลดลงจากเมื่อวาน อยู่ในเกณฑ์เฝ้าระวัง')">📉 แนวโน้มลดลง</button>
-                                <button type="button" class="chip" onclick="setTrendPreset('แนวโน้มค่าฝุ่นเพิ่มสูงขึ้น ประชาชนกลุ่มเสี่ยงควรสวมหน้ากากป้องกัน')">📈 แนวโน้มเพิ่มขึ้น</button>
+                                <button type="button" class="chip" onclick="setTrendPreset('แนวโน้มค่าฝุ่นลดลงจากเมื่อวาน อยู่ในเกณฑ์เฝ้าระวัง')">📉 ลดลง</button>
+                                <button type="button" class="chip" onclick="setTrendPreset('แนวโน้มค่าฝุ่นเพิ่มสูงขึ้น ประชาชนกลุ่มเสี่ยงควรสวมหน้ากากป้องกัน')">📈 เพิ่มขึ้น</button>
                                 <button type="button" class="chip" onclick="setTrendPreset('คุณภาพอากาศอยู่ในเกณฑ์ดี สามารถทำกิจกรรมกลางแจ้งได้ตามปกติ')">✅ ปกติ/ดี</button>
                             </div>
                         </div>
@@ -3008,7 +3053,9 @@
                 { id: 'st-2', enabled: true, name: 'ศูนย์ราชการ ต.เนินพระ', sub: '', pm: '42.0' }
             ],
             showTrend: false,
-            trendText: 'แนวโน้มค่าฝุ่นลดลงจากเมื่อวาน กลุ่มเสี่ยงควรเฝ้าระวัง',
+            autoTrend: true,
+            trendText: '',
+            pmHistory: [],
 
             canvasSize: 'a4',
             fontScale: 100,
@@ -3373,12 +3420,213 @@
 
         function setTrendPreset(text) {
             state.showTrend = true;
+            state.autoTrend = false;
             state.trendText = text;
             document.getElementById('showTrendToggle').checked = true;
             document.getElementById('toggleTrendLayout').checked = true;
+            const autoCb = document.getElementById('autoTrendCheckbox');
+            if (autoCb) autoCb.checked = false;
             document.getElementById('trendTextInput').value = text;
             saveState();
             renderReport();
+        }
+
+        function onManualTrendInput(val) {
+            state.autoTrend = false;
+            const autoCb = document.getElementById('autoTrendCheckbox');
+            if (autoCb) autoCb.checked = false;
+            updateState('trendText', val);
+        }
+
+        function setAutoTrendEnabled(enabled) {
+            state.autoTrend = Boolean(enabled);
+            if (state.autoTrend) {
+                applyAutoTrendText(false);
+            } else {
+                saveState();
+                updateTrendCompareUI();
+            }
+        }
+
+        function getCurrentTimeSlotKey() {
+            const d = state.date || getTodayISO();
+            const hh = String(state.hour || '00').padStart(2, '0');
+            const mm = String(state.minute || '00').padStart(2, '0');
+            return { date: d, time: `${hh}:${mm}`, key: `${d}_${hh}:${mm}` };
+        }
+
+        function getActivePMStats() {
+            const active = (state.stations || [])
+                .filter(s => s && s.enabled && s.pm !== '' && !isNaN(parseFloat(s.pm)))
+                .map(s => ({ name: s.name || '', pm: parseFloat(s.pm) }));
+            if (active.length === 0) return null;
+            const sum = active.reduce((acc, s) => acc + s.pm, 0);
+            const avg = Math.round((sum / active.length) * 10) / 10;
+            const max = Math.round(Math.max(...active.map(s => s.pm)) * 10) / 10;
+            return { stations: active, avg, max };
+        }
+
+        function recordCurrentSnapshotToHistory() {
+            const stats = getActivePMStats();
+            if (!stats) return;
+            const slot = getCurrentTimeSlotKey();
+            if (!Array.isArray(state.pmHistory)) state.pmHistory = [];
+            const entry = {
+                key: slot.key,
+                date: slot.date,
+                time: slot.time,
+                avg: stats.avg,
+                max: stats.max,
+                stations: stats.stations,
+                savedAt: new Date().toISOString()
+            };
+            const idx = state.pmHistory.findIndex(h => h && h.key === slot.key);
+            if (idx >= 0) {
+                state.pmHistory[idx] = entry;
+            } else {
+                state.pmHistory.unshift(entry);
+            }
+            state.pmHistory.sort((a, b) => String(b.key || '').localeCompare(String(a.key || '')));
+            if (state.pmHistory.length > 60) {
+                state.pmHistory = state.pmHistory.slice(0, 60);
+            }
+        }
+
+        function getPrevDayISO(isoStr) {
+            const parts = String(isoStr || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return '';
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+            d.setDate(d.getDate() - 1);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function formatShortThaiDate(isoStr) {
+            const parts = String(isoStr || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return isoStr || '';
+            const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+            return `${parts[2]} ${months[parts[1] - 1] || ''}`;
+        }
+
+        function timeToMinutes(hhmm) {
+            const [h, m] = String(hhmm || '00:00').split(':').map(Number);
+            return (isNaN(h) ? 0 : h) * 60 + (isNaN(m) ? 0 : m);
+        }
+
+        function getHealthAdviceByMaxPM(maxPm) {
+            if (maxPm <= 25) return 'คุณภาพอากาศอยู่ในเกณฑ์ดี สามารถทำกิจกรรมกลางแจ้งได้ตามปกติ';
+            if (maxPm <= 37.5) return 'คุณภาพอากาศปานกลาง ประชาชนกลุ่มเสี่ยงควรสังเกตอาการ';
+            if (maxPm <= 75) return 'เริ่มมีผลกระทบต่อสุขภาพ กลุ่มเสี่ยงควรสวมหน้ากากป้องกันและลดกิจกรรมกลางแจ้ง';
+            return 'มีผลกระทบต่อสุขภาพ ประชาชนทุกคนควรสวมหน้ากากป้องกันและหลีกเลี่ยงกิจกรรมกลางแจ้ง';
+        }
+
+        function computeTrendComparison() {
+            const cur = getActivePMStats();
+            if (!cur) return null;
+            const slot = getCurrentTimeSlotKey();
+            const history = Array.isArray(state.pmHistory) ? state.pmHistory : [];
+            const earlier = history.filter(h => h && h.key && h.key < slot.key && typeof h.avg === 'number');
+
+            const advice = getHealthAdviceByMaxPM(cur.max);
+            if (earlier.length === 0) {
+                return {
+                    hasPrev: false,
+                    cur,
+                    direction: 'none',
+                    summary: advice
+                };
+            }
+
+            const yestISO = getPrevDayISO(slot.date);
+            const curMin = timeToMinutes(slot.time);
+
+            // 1. Same time yesterday  2. Closest time yesterday  3. Latest earlier slot
+            let prev = earlier.find(h => h.date === yestISO && h.time === slot.time);
+            if (!prev) {
+                const yestList = earlier.filter(h => h.date === yestISO);
+                if (yestList.length > 0) {
+                    yestList.sort((a, b) => Math.abs(timeToMinutes(a.time) - curMin) - Math.abs(timeToMinutes(b.time) - curMin));
+                    prev = yestList[0];
+                }
+            }
+            if (!prev) {
+                prev = earlier[0]; // already sorted newest first
+            }
+
+            const diff = Math.round((cur.avg - prev.avg) * 10) / 10;
+            const absDiff = Math.abs(diff);
+            let whenLabel = '';
+            if (prev.date === yestISO) {
+                whenLabel = `เมื่อวาน (${prev.time} น.)`;
+            } else if (prev.date === slot.date) {
+                whenLabel = `รอบ ${prev.time} น.`;
+            } else {
+                whenLabel = `วันที่ ${formatShortThaiDate(prev.date)} (${prev.time} น.)`;
+            }
+
+            let direction = 'flat';
+            let lead = `ค่าฝุ่นทรงตัวใกล้เคียงกับ${whenLabel}`;
+            if (diff <= -0.5) {
+                direction = 'down';
+                lead = `แนวโน้มค่าฝุ่นลดลงจาก${whenLabel} เฉลี่ย ${absDiff} µg/m³`;
+            } else if (diff >= 0.5) {
+                direction = 'up';
+                lead = `แนวโน้มค่าฝุ่นเพิ่มขึ้นจาก${whenLabel} เฉลี่ย ${absDiff} µg/m³`;
+            }
+
+            return {
+                hasPrev: true,
+                cur,
+                prev,
+                diff,
+                absDiff,
+                direction,
+                whenLabel,
+                summary: `${lead} — ${advice}`
+            };
+        }
+
+        function applyAutoTrendText(turnOnToggle = false) {
+            const cmp = computeTrendComparison();
+            if (!cmp) return;
+            if (turnOnToggle) {
+                state.showTrend = true;
+                state.autoTrend = true;
+                document.getElementById('showTrendToggle').checked = true;
+                document.getElementById('toggleTrendLayout').checked = true;
+                const autoCb = document.getElementById('autoTrendCheckbox');
+                if (autoCb) autoCb.checked = true;
+            }
+            state.trendText = cmp.summary;
+            const inp = document.getElementById('trendTextInput');
+            if (inp) inp.value = cmp.summary;
+            saveState();
+            renderReport();
+            if (turnOnToggle) {
+                showToast(cmp.hasPrev ? '✨ คำนวณแนวโน้มเทียบกับรอบก่อนหน้าแล้ว' : '✨ สรุปตามระดับฝุ่นปัจจุบันแล้ว (ยังไม่มีประวัติรอบก่อน)');
+            }
+        }
+
+        function updateTrendCompareUI() {
+            const box = document.getElementById('trendCompareBox');
+            if (!box) return;
+            const cmp = computeTrendComparison();
+            box.classList.remove('up', 'down', 'empty');
+            if (!cmp || !cmp.hasPrev) {
+                box.classList.add('empty');
+                box.textContent = 'ℹ️ ยังไม่มีประวัติรอบก่อนหน้า — เมื่อซิงค์หรือบันทึกภาพรอบนี้แล้ว รอบถัดไปจะเทียบให้โดยอัตโนมัติ';
+                return;
+            }
+            if (cmp.direction === 'up') box.classList.add('up');
+            if (cmp.direction === 'down') box.classList.add('down');
+            const diffText = cmp.direction === 'down'
+                ? `ลดลง ${cmp.absDiff} µg/m³`
+                : cmp.direction === 'up'
+                    ? `เพิ่มขึ้น ${cmp.absDiff} µg/m³`
+                    : 'ทรงตัว';
+            box.textContent = `📊 เทียบกับ${cmp.whenLabel}: เฉลี่ย ${cmp.prev.avg} → ${cmp.cur.avg} µg/m³ (${diffText})`;
         }
 
         // --- DYNAMIC STATIONS MANAGER ---
@@ -3756,9 +4004,18 @@
             const mm = String(state.minute || '00').padStart(2, '0');
             timeBadgeEl.textContent = `⏰ เวลา: ${hh}:${mm} น.`;
 
-            // Trend Summary
+            // Trend Summary (auto-compute from history if autoTrend is enabled)
             const trendEl = document.getElementById('rptTrend');
-            if (state.showTrend && state.trendText.trim()) {
+            if (state.autoTrend) {
+                const cmp = computeTrendComparison();
+                if (cmp && state.trendText !== cmp.summary) {
+                    state.trendText = cmp.summary;
+                    const tInp = document.getElementById('trendTextInput');
+                    if (tInp && document.activeElement !== tInp) tInp.value = cmp.summary;
+                }
+            }
+            updateTrendCompareUI();
+            if (state.showTrend && (state.trendText || '').trim()) {
                 trendEl.style.display = 'block';
                 trendEl.textContent = '📌 ' + state.trendText.trim();
             } else {
@@ -4975,7 +5232,9 @@
 
             document.getElementById('showTrendToggle').checked = state.showTrend;
             document.getElementById('toggleTrendLayout').checked = state.showTrend;
-            document.getElementById('trendTextInput').value = state.trendText;
+            const autoCb = document.getElementById('autoTrendCheckbox');
+            if (autoCb) autoCb.checked = state.autoTrend !== false;
+            document.getElementById('trendTextInput').value = state.trendText || '';
 
             document.getElementById('canvasSizeSelect').value = state.canvasSize;
             document.getElementById('fontScaleRange').value = state.fontScale;
@@ -5098,6 +5357,8 @@
             btn.disabled = true;
             btn.textContent = '⏳ กำลังสร้างภาพ...';
             try {
+                recordCurrentSnapshotToHistory();
+                saveState(false, true);
                 const canvas = await captureReportCanvas();
                 const link = document.createElement('a');
                 link.download = getExportFilename();
@@ -5122,6 +5383,8 @@
                 if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
                     throw new Error('Clipboard API unavailable');
                 }
+                recordCurrentSnapshotToHistory();
+                saveState(false, true);
                 const canvas = await captureReportCanvas();
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
                 await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
@@ -5810,7 +6073,8 @@
                 stations: Array.isArray(rawObj.stations) && rawObj.stations.length
                     ? rawObj.stations
                     : structuredClone(DEFAULT_STATE.stations),
-                customItems: Array.isArray(rawObj.customItems) ? rawObj.customItems : []
+                customItems: Array.isArray(rawObj.customItems) ? rawObj.customItems : [],
+                pmHistory: Array.isArray(rawObj.pmHistory) ? rawObj.pmHistory : []
             };
         }
 
@@ -5868,6 +6132,9 @@
             cloudSyncInFlight = true;
             setCloudUiStatus('syncing', `กำลังบันทึกลง Cloud (ห้อง: ${cloudProfile})...`);
             try {
+                // Record current date/time PM2.5 snapshot into history for future auto-trend comparison
+                recordCurrentSnapshotToHistory();
+
                 // Upload any embedded base64 images to Cloudflare KV asset URLs first
                 const uploadedAny = await offloadEmbeddedImagesToCloud(state);
                 if (uploadedAny) {
