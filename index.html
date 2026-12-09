@@ -2090,7 +2090,8 @@
             color: #b91c1c;
         }
         .cloud-menu {
-            min-width: 248px;
+            width: 300px;
+            max-width: calc(100vw - 20px);
             padding: 10px;
             gap: 8px;
         }
@@ -2104,6 +2105,88 @@
             line-height: 1.45;
         }
         .cloud-status-box strong { color: #0f172a; }
+        .cloud-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-top: 2px;
+        }
+        .cloud-profiles-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 210px;
+            overflow-y: auto;
+        }
+        .cloud-profile-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 7px 9px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #ffffff;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            text-align: left;
+        }
+        .cloud-profile-item:hover {
+            border-color: #93c5fd;
+            background: #f8fafc;
+        }
+        .cloud-profile-item.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+        .cloud-profile-main {
+            min-width: 0;
+            flex: 1;
+        }
+        .cloud-profile-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .cloud-active-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            background: #dbeafe;
+            padding: 1px 6px;
+            border-radius: 99px;
+            flex-shrink: 0;
+        }
+        .cloud-profile-meta {
+            font-size: 11.5px;
+            color: #64748b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .cloud-del-btn {
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 3px 6px;
+            border-radius: 5px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .cloud-del-btn:hover {
+            background: #fee2e2;
+            color: #dc2626;
+        }
         .cloud-profile-row {
             display: flex;
             gap: 5px;
@@ -2146,11 +2229,18 @@
                         <strong>☁️ Cloud Sync (คอม ↔ มือถือ)</strong><br>
                         <span id="cloudStatusDetail">กำลังตรวจสอบข้อมูลล่าสุด...</span>
                     </div>
+                    <div class="cloud-list-header">
+                        <span>📡 เลือกห้อง / เครื่องที่จะซิงค์</span>
+                        <button type="button" class="btn btn-sm" style="padding:2px 7px; font-size:11.5px;" onclick="loadCloudProfilesList()" title="รีเฟรชรายการ">🔄</button>
+                    </div>
+                    <div class="cloud-profiles-list" id="cloudProfilesList">
+                        <div style="font-size:12px; color:#64748b; padding:6px; text-align:center;">กำลังโหลดรายการ...</div>
+                    </div>
                     <div class="field" style="margin:0;">
-                        <label style="font-size:12px; margin-bottom:3px;">ห้องซิงค์ของทีม (ใช้ชื่อเดียวกันทุกเครื่อง)</label>
+                        <label style="font-size:12px; margin-bottom:3px;">+ สร้างห้อง/ชื่อเครื่องใหม่</label>
                         <div class="cloud-profile-row">
-                            <input type="text" id="cloudProfileInput" value="default" placeholder="default" onkeydown="if(event.key==='Enter'){applyCloudProfile();}">
-                            <button type="button" class="btn btn-sm" onclick="applyCloudProfile()">ใช้ห้องนี้</button>
+                            <input type="text" id="cloudNewRoomInput" placeholder="เช่น คอมทำงาน หรือ มือถือป๊อป" onkeydown="if(event.key==='Enter'){createNewCloudRoom();}">
+                            <button type="button" class="btn btn-sm btn-primary" onclick="createNewCloudRoom()">+ สร้าง</button>
                         </div>
                     </div>
                     <div class="toggle-row" style="padding:2px 0; border:none;">
@@ -2160,9 +2250,9 @@
                             <span class="slider"></span>
                         </label>
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:4px;">
-                        <button type="button" class="btn btn-sm btn-primary" onclick="pushStateToCloud({ manual: true })">⬆️ บันทึกขึ้น Cloud ทันที</button>
-                        <button type="button" class="btn btn-sm" onclick="pullStateFromCloud({ manual: true })">⬇️ ดึงข้อมูลล่าสุดจาก Cloud</button>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+                        <button type="button" class="btn btn-sm btn-primary" onclick="pushStateToCloud({ manual: true })">⬆️ บันทึกขึ้น Cloud</button>
+                        <button type="button" class="btn btn-sm" onclick="pullStateFromCloud({ manual: true })">⬇️ ดึงล่าสุด</button>
                     </div>
                 </div>
             </div>
@@ -3097,7 +3187,12 @@
         function toggleCloudMenu(e) {
             e.stopPropagation();
             closeFileMenu();
-            document.getElementById('cloudDropdownMenu').classList.toggle('open');
+            const menu = document.getElementById('cloudDropdownMenu');
+            const opening = !menu.classList.contains('open');
+            menu.classList.toggle('open');
+            if (opening && typeof loadCloudProfilesList === 'function') {
+                loadCloudProfilesList();
+            }
         }
 
         function closeCloudMenu() {
@@ -5083,19 +5178,35 @@
         // =================================================================
         const CLOUD_SYNC_API = 'https://infopm25-sync.occ-hrh.workers.dev';
         const CLOUD_PROFILE_KEY = 'pm25_cloud_profile_v1';
+        const CLOUD_LABEL_KEY = 'pm25_cloud_label_v1';
         const CLOUD_AUTOSYNC_KEY = 'pm25_cloud_autosync_v1';
         const IDB_NAME = 'pm25_infographic_studio_db';
         const IDB_STORE = 'kv';
 
+        function detectDeviceName() {
+            const ua = navigator.userAgent || '';
+            if (/iPhone/i.test(ua)) return '📱 iPhone';
+            if (/iPad/i.test(ua)) return '📱 iPad';
+            if (/Android/i.test(ua)) return '📱 Android';
+            if (/Mac/i.test(ua)) return '💻 Mac';
+            if (/Windows/i.test(ua)) return '💻 Windows';
+            return '💻 เบราว์เซอร์';
+        }
+
+        const CURRENT_DEVICE_NAME = detectDeviceName();
+
         let cloudProfile = (new URLSearchParams(location.search).get('room') || localStorage.getItem(CLOUD_PROFILE_KEY) || 'default')
             .trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
+        let cloudProfileLabel = localStorage.getItem(CLOUD_LABEL_KEY) || (cloudProfile === 'default' ? 'รายงานหลักของทีม' : cloudProfile);
         let cloudAutoSync = localStorage.getItem(CLOUD_AUTOSYNC_KEY) !== '0';
         let cloudSyncTimer = null;
         let cloudSyncInFlight = false;
         let cloudSyncPending = false;
         let cloudLastUpdatedAt = null;
+        let cloudLastDevice = '';
         let cloudHasUnsyncedEdits = false;
         let lastCloudCheckAt = 0;
+        let cloudProfilesCache = [];
 
         function openStudioIDB() {
             return new Promise((resolve) => {
@@ -5158,6 +5269,21 @@
             return `${hh}:${mm} น.`;
         }
 
+        function formatSyncDateTime(isoStr) {
+            if (!isoStr) return 'ยังไม่มีข้อมูล';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return '';
+            const now = new Date();
+            const sameDay = d.toDateString() === now.toDateString();
+            const yest = new Date(now);
+            yest.setDate(now.getDate() - 1);
+            const isYest = d.toDateString() === yest.toDateString();
+            const t = formatSyncTime(isoStr);
+            if (sameDay) return `วันนี้ ${t}`;
+            if (isYest) return `เมื่อวาน ${t}`;
+            return `${d.getDate()}/${d.getMonth() + 1} ${t}`;
+        }
+
         function setCloudUiStatus(mode, detailText) {
             const btn = document.getElementById('btnCloudSync');
             const detail = document.getElementById('cloudStatusDetail');
@@ -5187,14 +5313,114 @@
             showToast(cloudAutoSync ? 'เปิดซิงค์อัตโนมัติแล้ว' : 'ปิดซิงค์อัตโนมัติแล้ว (กดปุ่มบันทึกขึ้น Cloud เองได้)');
         }
 
-        function applyCloudProfile() {
-            const input = document.getElementById('cloudProfileInput');
-            const cleaned = (input?.value || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'default';
-            cloudProfile = cleaned;
-            if (input) input.value = cleaned;
-            localStorage.setItem(CLOUD_PROFILE_KEY, cleaned);
+        function renderCloudProfilesList() {
+            const listEl = document.getElementById('cloudProfilesList');
+            if (!listEl) return;
+
+            const items = [...cloudProfilesCache];
+            // Always ensure the currently selected room appears in the list even before first save
+            if (!items.some(p => p.profile === cloudProfile)) {
+                items.unshift({
+                    profile: cloudProfile,
+                    label: cloudProfileLabel || (cloudProfile === 'default' ? 'รายงานหลักของทีม' : cloudProfile),
+                    deviceName: cloudLastDevice || CURRENT_DEVICE_NAME,
+                    updatedAt: cloudLastUpdatedAt
+                });
+            }
+
+            if (items.length === 0) {
+                listEl.innerHTML = `<div style="font-size:12px; color:#64748b; padding:6px; text-align:center;">ยังไม่มีห้องที่บันทึกบน Cloud</div>`;
+                return;
+            }
+
+            listEl.innerHTML = items.map(item => {
+                const isActive = item.profile === cloudProfile;
+                const displayName = item.label || (item.profile === 'default' ? 'รายงานหลักของทีม' : item.profile);
+                const metaParts = [];
+                if (item.deviceName) metaParts.push(item.deviceName);
+                metaParts.push(formatSyncDateTime(item.updatedAt));
+                const canDelete = item.profile !== 'default';
+                return `
+                    <div class="cloud-profile-item ${isActive ? 'active' : ''}" onclick="selectCloudRoom('${escapeAttr(item.profile)}', '${escapeAttr(displayName)}')">
+                        <div class="cloud-profile-main">
+                            <div class="cloud-profile-title">
+                                <span>${escapeHtml(displayName)}</span>
+                                ${isActive ? '<span class="cloud-active-badge">กำลังใช้</span>' : ''}
+                            </div>
+                            <div class="cloud-profile-meta">${escapeHtml(metaParts.join(' • '))}</div>
+                        </div>
+                        ${canDelete ? `<button type="button" class="cloud-del-btn" title="ลบห้องนี้จาก Cloud" onclick="event.stopPropagation(); deleteCloudRoom('${escapeAttr(item.profile)}', '${escapeAttr(displayName)}')">✕</button>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function loadCloudProfilesList() {
+            try {
+                const res = await fetch(`${CLOUD_SYNC_API}/api/profiles`, { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const json = await res.json();
+                if (json?.ok && Array.isArray(json.profiles)) {
+                    cloudProfilesCache = json.profiles;
+                    const activeMatch = cloudProfilesCache.find(p => p.profile === cloudProfile);
+                    if (activeMatch?.label) {
+                        cloudProfileLabel = activeMatch.label;
+                        localStorage.setItem(CLOUD_LABEL_KEY, cloudProfileLabel);
+                    }
+                    renderCloudProfilesList();
+                }
+            } catch (err) {
+                console.warn('Load profiles list failed:', err);
+                renderCloudProfilesList();
+            }
+        }
+
+        async function selectCloudRoom(profileId, label) {
+            cloudProfile = profileId;
+            cloudProfileLabel = label || (profileId === 'default' ? 'รายงานหลักของทีม' : profileId);
+            localStorage.setItem(CLOUD_PROFILE_KEY, cloudProfile);
+            localStorage.setItem(CLOUD_LABEL_KEY, cloudProfileLabel);
             cloudLastUpdatedAt = null;
-            pullStateFromCloud({ manual: true });
+            renderCloudProfilesList();
+            await pullStateFromCloud({ manual: true });
+            loadCloudProfilesList();
+        }
+
+        async function createNewCloudRoom() {
+            const input = document.getElementById('cloudNewRoomInput');
+            const rawLabel = (input?.value || '').trim();
+            if (!rawLabel) {
+                showToast('กรุณาพิมพ์ชื่อห้องหรือชื่อเครื่องก่อนครับ');
+                return;
+            }
+            const asciiSlug = rawLabel.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+            const newId = asciiSlug.length >= 2 ? asciiSlug.slice(0, 32) : ('room-' + Date.now().toString(36));
+            cloudProfile = newId;
+            cloudProfileLabel = rawLabel.slice(0, 50);
+            localStorage.setItem(CLOUD_PROFILE_KEY, cloudProfile);
+            localStorage.setItem(CLOUD_LABEL_KEY, cloudProfileLabel);
+            if (input) input.value = '';
+            await pushStateToCloud({ manual: true });
+            await loadCloudProfilesList();
+        }
+
+        async function deleteCloudRoom(profileId, label) {
+            if (!confirm(`ต้องการลบห้อง "${label}" ออกจาก Cloud ใช่หรือไม่?`)) return;
+            try {
+                const res = await fetch(`${CLOUD_SYNC_API}/api/state?profile=${encodeURIComponent(profileId)}`, {
+                    method: 'DELETE'
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                cloudProfilesCache = cloudProfilesCache.filter(p => p.profile !== profileId);
+                if (cloudProfile === profileId) {
+                    await selectCloudRoom('default', 'รายงานหลักของทีม');
+                } else {
+                    renderCloudProfilesList();
+                }
+                showToast(`ลบห้อง "${label}" ออกจาก Cloud แล้ว`);
+            } catch {
+                showToast('⚠️ ลบห้องไม่สำเร็จ กรุณาลองใหม่');
+            }
         }
 
         function mergeWithDefaultState(rawObj) {
@@ -5273,18 +5499,24 @@
                 const res = await fetch(`${CLOUD_SYNC_API}/api/state?profile=${encodeURIComponent(cloudProfile)}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ state })
+                    body: JSON.stringify({
+                        state,
+                        label: cloudProfileLabel,
+                        deviceName: CURRENT_DEVICE_NAME
+                    })
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const json = await res.json();
                 if (!json?.ok) throw new Error(json?.error || 'Save failed');
 
                 cloudLastUpdatedAt = json.updatedAt || new Date().toISOString();
+                cloudLastDevice = json.deviceName || CURRENT_DEVICE_NAME;
                 cloudHasUnsyncedEdits = false;
                 lastCloudCheckAt = Date.now();
-                setCloudUiStatus('synced', `ซิงค์ล่าสุด ${formatSyncTime(cloudLastUpdatedAt)} • ห้อง: ${cloudProfile}`);
+                setCloudUiStatus('synced', `ห้อง "${cloudProfileLabel}" • ซิงค์ ${formatSyncTime(cloudLastUpdatedAt)} (${cloudLastDevice})`);
+                loadCloudProfilesList();
                 if (manual) {
-                    showToast('☁️ บันทึกขึ้น Cloud เรียบร้อยแล้ว (เปิดบนมือถือได้เลย)');
+                    showToast(`☁️ บันทึกห้อง "${cloudProfileLabel}" ขึ้น Cloud เรียบร้อยแล้ว`);
                 }
             } catch (err) {
                 console.warn('Cloud push failed:', err);
@@ -5312,21 +5544,26 @@
                 lastCloudCheckAt = Date.now();
 
                 if (!json?.exists || !json?.state) {
-                    setCloudUiStatus('idle', `ห้อง "${cloudProfile}" ยังไม่มีข้อมูลบน Cloud`);
+                    setCloudUiStatus('idle', `ห้อง "${cloudProfileLabel}" ยังไม่มีข้อมูลบน Cloud`);
                     if (manual) {
-                        showToast(`ยังไม่มีข้อมูลในห้อง "${cloudProfile}" — กดบันทึกขึ้น Cloud ได้เลย`);
+                        showToast(`ยังไม่มีข้อมูลในห้อง "${cloudProfileLabel}" — กดบันทึกขึ้น Cloud ได้เลย`);
                     }
                     return false;
                 }
 
                 if (onlyIfNewer && cloudLastUpdatedAt && json.updatedAt === cloudLastUpdatedAt) {
-                    setCloudUiStatus('synced', `ซิงค์ล่าสุด ${formatSyncTime(cloudLastUpdatedAt)} • ห้อง: ${cloudProfile}`);
+                    setCloudUiStatus('synced', `ห้อง "${cloudProfileLabel}" • ซิงค์ ${formatSyncTime(cloudLastUpdatedAt)}${cloudLastDevice ? ' (' + cloudLastDevice + ')' : ''}`);
                     return false;
                 }
 
                 isRestoringHistory = true;
                 state = mergeWithDefaultState(json.state);
                 cloudLastUpdatedAt = json.updatedAt || new Date().toISOString();
+                cloudLastDevice = json.deviceName || '';
+                if (json.label) {
+                    cloudProfileLabel = json.label;
+                    localStorage.setItem(CLOUD_LABEL_KEY, cloudProfileLabel);
+                }
                 cloudHasUnsyncedEdits = false;
                 lastHistorySnapshot = JSON.stringify(state);
                 saveLocalState(state);
@@ -5334,9 +5571,9 @@
                 renderReport();
                 isRestoringHistory = false;
 
-                setCloudUiStatus('synced', `โหลดล่าสุด ${formatSyncTime(cloudLastUpdatedAt)} • ห้อง: ${cloudProfile}`);
+                setCloudUiStatus('synced', `ห้อง "${cloudProfileLabel}" • โหลดล่าสุด ${formatSyncTime(cloudLastUpdatedAt)}${cloudLastDevice ? ' (' + cloudLastDevice + ')' : ''}`);
                 if (manual) {
-                    showToast(`☁️ ดึงข้อมูลล่าสุดจากห้อง "${cloudProfile}" เรียบร้อยแล้ว`);
+                    showToast(`☁️ ดึงข้อมูลล่าสุดจาก "${cloudProfileLabel}" เรียบร้อยแล้ว`);
                 }
                 return true;
             } catch (err) {
@@ -5350,8 +5587,6 @@
         }
 
         async function initCloudSync() {
-            const profInput = document.getElementById('cloudProfileInput');
-            if (profInput) profInput.value = cloudProfile;
             const autoToggle = document.getElementById('toggleAutoSync');
             if (autoToggle) autoToggle.checked = cloudAutoSync;
 
@@ -5366,8 +5601,9 @@
                 isRestoringHistory = false;
             }
 
-            // 2. Pull latest shared team state from Cloudflare Cloud
+            // 2. Pull latest shared team state & list of available Cloud rooms
             await pullStateFromCloud({ manual: false });
+            loadCloudProfilesList();
 
             // 3. Auto-check when returning to this tab (great when switching PC <-> Phone)
             document.addEventListener('visibilitychange', () => {
