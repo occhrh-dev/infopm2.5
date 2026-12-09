@@ -2196,6 +2196,87 @@
             padding: 5px 8px;
             font-size: 13px;
         }
+        /* Contextual Quick-Edit Block Inspector Bar (Works in Auto & Freeform Modes) */
+        .block-inspector-bar {
+            display: none;
+            width: 100%;
+            max-width: 980px;
+            background: #ffffff;
+            border: 1.5px solid #93c5fd;
+            border-radius: 10px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
+            gap: 8px;
+            flex-direction: column;
+        }
+        .block-inspector-bar.open {
+            display: flex;
+        }
+        .bi-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .bi-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #1d4ed8;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .bi-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .bi-field {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .bi-field input[type="text"],
+        .bi-field input[type="number"],
+        .bi-field select {
+            width: auto;
+            min-width: 120px;
+            padding: 4px 8px;
+            font-size: 13px;
+        }
+        .bi-field textarea {
+            min-height: 44px;
+            width: 320px;
+            max-width: 100%;
+            padding: 5px 8px;
+            font-size: 13px;
+        }
+        .bi-color-btn {
+            width: 44px;
+            height: 28px;
+            padding: 2px 4px;
+        }
+        body:not(.quick-mode) #report:not(.freeform-mode) [data-block-id] {
+            cursor: pointer;
+            transition: outline 0.12s ease;
+        }
+        body:not(.quick-mode) #report:not(.freeform-mode) [data-block-id]:hover {
+            outline: 2px dashed rgba(37, 99, 235, 0.55);
+            outline-offset: 2px;
+        }
+        body:not(.quick-mode) #report:not(.freeform-mode) [data-block-id].auto-selected-block {
+            outline: 2.5px solid #2563eb;
+            outline-offset: 2px;
+        }
+        body.quick-mode .block-inspector-bar {
+            display: none !important;
+        }
         @media (max-width: 768px) {
             .cloud-sync-btn {
                 padding: 5px 8px;
@@ -2387,6 +2468,15 @@
                             </div>
                             <input type="range" id="stationsWidthRange" min="42" max="70" value="55" oninput="updateState('stationsWidth', Number(this.value))">
                         </div>
+                    </div>
+
+                    <div class="section-card" style="background:#f5f3ff; border-color:#ddd6fe;">
+                        <div class="section-title" style="color:#5b21b6;">✨ เพิ่มรูป / โลโก้ / ข้อความอิสระ</div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById('addCustomImageInput').click()">🖼️ + เพิ่มรูป / โลโก้</button>
+                            <button type="button" class="btn btn-sm" onclick="addCustomText()">🔤 + เพิ่มข้อความอิสระ</button>
+                        </div>
+                        <div style="font-size:12px; color:#5b21b6; margin-top:6px;">คลิกที่รูปหรือข้อความใดก็ได้บนรายงานเพื่อแก้คำ เปลี่ยนสี เปลี่ยนรูป หรือลบทิ้งได้ทันที</div>
                     </div>
 
                     <div class="section-card">
@@ -2707,6 +2797,8 @@
 
             <div class="hidden-restore-bar" id="hiddenRestoreBar"></div>
             <div class="overflow-alert-bar" id="overflowAlertBar"></div>
+            <div class="block-inspector-bar" id="blockInspectorBar"></div>
+            <input type="file" id="replaceBlockImgInput" accept="image/*" style="display:none" onchange="handleReplaceBlockImage(event)">
 
             <div class="preview-scale-box" id="previewScaleBox">
                 <div class="preview-canvas-outer" id="previewZoomWrap">
@@ -2767,9 +2859,10 @@
                     <div class="ff-overlay" id="freeformOverlay">
                         <div class="ff-toolbar" id="ffToolbar">
                             <span id="ffLabel">องค์ประกอบ</span>
+                            <button type="button" class="ff-tb-btn" id="ffBtnReplaceImg" style="display:none;" onclick="triggerReplaceSelectedImage()" title="เปลี่ยนรูปภาพนี้">🖼️ เปลี่ยนรูป</button>
                             <button type="button" class="ff-tb-btn" onclick="changeSelectedLayer(1)" title="นำมาด้านหน้า">⬆ หน้า</button>
                             <button type="button" class="ff-tb-btn" onclick="changeSelectedLayer(-1)" title="ส่งไปด้านหลัง">⬇ หลัง</button>
-                            <button type="button" class="ff-tb-btn danger" onclick="hideSelectedBlock()" title="ซ่อนองค์ประกอบนี้">✕ ซ่อน</button>
+                            <button type="button" class="ff-tb-btn danger" onclick="hideSelectedBlock()" title="ลบ/ซ่อนองค์ประกอบนี้">🗑️ ลบ</button>
                         </div>
                         <div class="ff-handle" data-dir="nw"></div>
                         <div class="ff-handle" data-dir="n"></div>
@@ -2793,9 +2886,10 @@
         <div class="mbc-row">
             <span class="mbc-title" id="mbcTitle">องค์ประกอบ</span>
             <div style="display:flex; gap:4px;">
+                <button type="button" class="mbc-btn" id="mbcBtnReplaceImg" style="display:none;" onclick="triggerReplaceSelectedImage()">🖼️</button>
                 <button type="button" class="mbc-btn" onclick="changeSelectedLayer(1)">⬆ หน้า</button>
                 <button type="button" class="mbc-btn" onclick="changeSelectedLayer(-1)">⬇ หลัง</button>
-                <button type="button" class="mbc-btn danger" onclick="hideSelectedBlock()">✕ ซ่อน</button>
+                <button type="button" class="mbc-btn danger" onclick="hideSelectedBlock()">🗑️ ลบ</button>
                 <button type="button" class="mbc-btn" onclick="selectBlock(null)">เสร็จ</button>
             </div>
         </div>
@@ -2958,6 +3052,8 @@
             badgeColor: '#4a148c',
             footerBg: '#e1bee7',
             footerColor: '#1e1b4b',
+            footerFontSize: 17,
+            footerTransparent: false,
             cardStyle: 'solid',
             showEmoji: true,
             borderRadius: 10,
@@ -3717,6 +3813,13 @@
             const footerEl = document.getElementById('rptFooter');
             footerEl.style.display = state.showFooter ? 'block' : 'none';
             footerEl.textContent = state.footerText;
+            footerEl.style.background = state.footerTransparent ? 'transparent' : '';
+            footerEl.style.boxShadow = state.footerTransparent ? 'none' : '';
+            if (state.footerFontSize) {
+                footerEl.style.fontSize = `calc(${state.footerFontSize}px * var(--rpt-font-scale))`;
+            } else {
+                footerEl.style.fontSize = '';
+            }
 
             // Custom Added Images / Logos / Freeform Text
             renderCustomItemsOnCanvas();
@@ -4231,7 +4334,7 @@
             const report = document.getElementById('report');
             if (state.layoutMode !== 'freeform') {
                 clearFreeformInlineStyles();
-                selectBlock(null);
+                updateSelectionOverlay();
                 return;
             }
 
@@ -4310,20 +4413,279 @@
             const overlay = document.getElementById('freeformOverlay');
             const mbc = document.getElementById('mobileBlockControls');
 
-            if (!blockId || state.layoutMode !== 'freeform' || appMode === 'quick') {
+            if (!blockId || appMode === 'quick') {
                 overlay.classList.remove('active');
                 if (mbc) mbc.classList.remove('show');
+                renderBlockInspector(true);
+                return;
+            }
+            if (state.layoutMode !== 'freeform') {
+                overlay.classList.remove('active');
+                if (mbc) mbc.classList.remove('show');
+                renderBlockInspector(true);
                 return;
             }
             const el = report.querySelector(`[data-block-id="${blockId}"]`);
             if (el) el.classList.add('ff-selected-block');
             overlay.classList.add('active');
+            renderBlockInspector(true);
             updateSelectionOverlay();
+        }
+
+        function isImageBlockId(id) {
+            if (!id) return false;
+            return ['logo-left', 'logo-right', 'sidebar', 'banner', 'table'].includes(id) || id.startsWith('custom-img-');
+        }
+
+        const BUILTIN_IMAGE_STATE_KEY = {
+            'logo-left': 'logoLeftSrc',
+            'logo-right': 'logoRightSrc',
+            'sidebar': 'sidebarImgSrc',
+            'banner': 'bannerImgSrc',
+            'table': 'tableImgSrc'
+        };
+
+        let pendingReplaceBlockId = null;
+
+        function triggerReplaceSelectedImage(targetId = null) {
+            const id = targetId || selectedBlockId;
+            if (!id || !isImageBlockId(id)) return;
+            pendingReplaceBlockId = id;
+            const inp = document.getElementById('replaceBlockImgInput');
+            if (inp) inp.click();
+        }
+
+        function handleReplaceBlockImage(event) {
+            const file = event.target.files?.[0];
+            const targetId = pendingReplaceBlockId || selectedBlockId;
+            event.target.value = '';
+            if (!file || !targetId) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const trimmed = await autoTrimImageSrc(e.target.result);
+                const finalSrc = trimmed.src;
+
+                if (BUILTIN_IMAGE_STATE_KEY[targetId]) {
+                    const key = BUILTIN_IMAGE_STATE_KEY[targetId];
+                    state[key] = finalSrc;
+                    if (targetId === 'sidebar') {
+                        const sel = document.getElementById('sidebarPresetSelect');
+                        if (sel) sel.value = 'custom';
+                    }
+                } else if (targetId.startsWith('custom-')) {
+                    const itemId = targetId.replace('custom-', '');
+                    const item = (state.customItems || []).find(c => c.id === itemId);
+                    if (item) {
+                        item.src = finalSrc;
+                        item.label = file.name.replace(/\.[^.]+$/, '') || item.label;
+                    }
+                }
+
+                saveState();
+                renderCustomItemsEditor();
+                renderReport();
+                renderBlockInspector();
+                showToast('🖼️ เปลี่ยนรูปภาพเรียบร้อยแล้ว');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function restoreBuiltinImageDefault(targetId) {
+            const key = BUILTIN_IMAGE_STATE_KEY[targetId];
+            if (!key) return;
+            state[key] = DEFAULT_STATE[key];
+            syncControlsFromState();
+            saveState();
+            renderReport();
+            renderBlockInspector();
+            showToast('คืนค่ารูปภาพเดิมแล้ว');
+        }
+
+        function renderBlockInspector(force = false) {
+            const bar = document.getElementById('blockInspectorBar');
+            if (!bar) return;
+
+            // Keep focus intact while user is typing or sliding inside the inspector for the same block
+            if (!force && selectedBlockId && bar.dataset.blockId === selectedBlockId && bar.contains(document.activeElement)) {
+                return;
+            }
+
+            // Highlight selected element in Auto Mode
+            document.querySelectorAll('#report [data-block-id].auto-selected-block').forEach(el => {
+                el.classList.remove('auto-selected-block');
+            });
+
+            if (!selectedBlockId || appMode === 'quick') {
+                bar.classList.remove('open');
+                bar.dataset.blockId = '';
+                bar.innerHTML = '';
+                return;
+            }
+
+            const report = document.getElementById('report');
+            const el = report.querySelector(`[data-block-id="${selectedBlockId}"]`);
+            if (!el || el.style.display === 'none') {
+                bar.classList.remove('open');
+                bar.dataset.blockId = '';
+                bar.innerHTML = '';
+                return;
+            }
+
+            bar.dataset.blockId = selectedBlockId;
+
+            if (state.layoutMode !== 'freeform') {
+                el.classList.add('auto-selected-block');
+            }
+
+            const label = el.dataset.blockLabel || selectedBlockId;
+            let controlsHtml = '';
+
+            if (selectedBlockId === 'footer') {
+                const fSize = state.footerFontSize || 17;
+                controlsHtml = `
+                    <div class="bi-field" style="flex:1; min-width:220px;">
+                        <textarea id="biFooterText" style="width:100%;" placeholder="พิมพ์ข้อความติดต่อ (ขึ้นบรรทัดใหม่ได้)" oninput="state.footerText=this.value; document.getElementById('footerTextInput').value=this.value; saveState(); renderReport();">${escapeHtml(state.footerText)}</textarea>
+                    </div>
+                    <div class="bi-field">
+                        <span>พื้นหลัง</span>
+                        <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, 'footerBg')" data-color-value="${escapeAttr(state.footerBg)}"><span class="color-swatch-chip" style="background:${escapeAttr(state.footerBg)};"></span></button>
+                    </div>
+                    <div class="bi-field">
+                        <span>ตัวอักษร</span>
+                        <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, 'footerColor')" data-color-value="${escapeAttr(state.footerColor)}"><span class="color-swatch-chip" style="background:${escapeAttr(state.footerColor)};"></span></button>
+                    </div>
+                    <label class="bi-field" style="cursor:pointer;">
+                        <input type="checkbox" ${state.footerTransparent ? 'checked' : ''} onchange="updateState('footerTransparent', this.checked)">
+                        <span>พื้นใส</span>
+                    </label>
+                    <div class="bi-field">
+                        <span id="biFooterSizeLbl">ขนาด ${fSize}px</span>
+                        <input type="range" min="11" max="28" value="${fSize}" style="width:82px;" oninput="updateState('footerFontSize', Number(this.value)); const l=document.getElementById('biFooterSizeLbl'); if(l) l.textContent='ขนาด '+this.value+'px';">
+                    </div>
+                `;
+            } else if (selectedBlockId === 'title') {
+                controlsHtml = `
+                    <div class="bi-field" style="flex:1; min-width:180px;">
+                        <input type="text" style="width:100%;" value="${escapeAttr(state.reportTitle)}" oninput="state.reportTitle=this.value; document.getElementById('reportTitleInput').value=this.value; saveState(); renderReport();">
+                    </div>
+                    <div class="bi-field">
+                        <select onchange="updateState('titleBgMode', this.value); document.getElementById('titleBgModeSelect').value=this.value;">
+                            <option value="rainbow" ${state.titleBgMode === 'rainbow' ? 'selected' : ''}>สีรุ้ง AQI</option>
+                            <option value="gradient" ${state.titleBgMode === 'gradient' ? 'selected' : ''}>ไล่สี 2 สี</option>
+                            <option value="solid" ${state.titleBgMode === 'solid' ? 'selected' : ''}>สีเดี่ยว</option>
+                        </select>
+                    </div>
+                    <div class="bi-field">
+                        <span>สี 1</span>
+                        <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, 'titleColor1')" data-color-value="${escapeAttr(state.titleColor1)}"><span class="color-swatch-chip" style="background:${escapeAttr(state.titleColor1)};"></span></button>
+                    </div>
+                    <div class="bi-field">
+                        <span>สี 2</span>
+                        <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, 'titleColor2')" data-color-value="${escapeAttr(state.titleColor2)}"><span class="color-swatch-chip" style="background:${escapeAttr(state.titleColor2)};"></span></button>
+                    </div>
+                    <div class="bi-field">
+                        <span>ตัวอักษร</span>
+                        <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, 'titleTextColor')" data-color-value="${escapeAttr(state.titleTextColor)}"><span class="color-swatch-chip" style="background:${escapeAttr(state.titleTextColor)};"></span></button>
+                    </div>
+                `;
+            } else if (selectedBlockId === 'org-box') {
+                controlsHtml = `
+                    <div class="bi-field" style="flex:1; min-width:180px;">
+                        <span>บรรทัด 1</span>
+                        <input type="text" style="width:100%;" value="${escapeAttr(state.orgLine1)}" oninput="state.orgLine1=this.value; document.getElementById('orgLine1Input').value=this.value; saveState(); renderReport();">
+                    </div>
+                    <div class="bi-field" style="flex:1; min-width:150px;">
+                        <span>บรรทัด 2</span>
+                        <input type="text" style="width:100%;" value="${escapeAttr(state.orgLine2)}" oninput="state.orgLine2=this.value; document.getElementById('orgLine2Input').value=this.value; saveState(); renderReport();">
+                    </div>
+                `;
+            } else if (selectedBlockId === 'trend') {
+                controlsHtml = `
+                    <div class="bi-field" style="flex:1; min-width:220px;">
+                        <input type="text" style="width:100%;" value="${escapeAttr(state.trendText)}" oninput="state.trendText=this.value; document.getElementById('trendTextInput').value=this.value; saveState(); renderReport();">
+                    </div>
+                `;
+            } else if (selectedBlockId.startsWith('meta-')) {
+                controlsHtml = `
+                    <div class="bi-field">
+                        <span>พื้นหลังป้าย</span>
+                        <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, 'badgeBg')" data-color-value="${escapeAttr(state.badgeBg)}"><span class="color-swatch-chip" style="background:${escapeAttr(state.badgeBg)};"></span></button>
+                    </div>
+                    <div class="bi-field">
+                        <span>สีตัวอักษร</span>
+                        <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, 'badgeColor')" data-color-value="${escapeAttr(state.badgeColor)}"><span class="color-swatch-chip" style="background:${escapeAttr(state.badgeColor)};"></span></button>
+                    </div>
+                `;
+            } else if (isImageBlockId(selectedBlockId)) {
+                const hasDefault = Boolean(BUILTIN_IMAGE_STATE_KEY[selectedBlockId]);
+                controlsHtml = `
+                    <button type="button" class="btn btn-sm btn-primary" onclick="triggerReplaceSelectedImage()">🖼️ เปลี่ยนรูปภาพนี้</button>
+                    <button type="button" class="btn btn-sm" onclick="document.getElementById('addCustomImageInput').click()">➕ เพิ่มรูปใหม่</button>
+                    ${hasDefault ? `<button type="button" class="btn btn-sm" onclick="restoreBuiltinImageDefault('${escapeAttr(selectedBlockId)}')">↺ คืนรูปเดิม</button>` : ''}
+                `;
+            } else if (selectedBlockId.startsWith('custom-txt-')) {
+                const itemId = selectedBlockId.replace('custom-', '');
+                const item = (state.customItems || []).find(c => c.id === itemId);
+                if (item) {
+                    controlsHtml = `
+                        <div class="bi-field" style="flex:1; min-width:180px;">
+                            <input type="text" style="width:100%;" value="${escapeAttr(item.text || '')}" oninput="updateCustomItem('${escapeAttr(item.id)}', 'text', this.value)">
+                        </div>
+                        <div class="bi-field">
+                            <span id="biCustomSizeLbl">ขนาด ${item.fontSize || 20}px</span>
+                            <input type="range" min="12" max="54" value="${item.fontSize || 20}" style="width:82px;" oninput="updateCustomItem('${escapeAttr(item.id)}', 'fontSize', Number(this.value)); const l=document.getElementById('biCustomSizeLbl'); if(l) l.textContent='ขนาด '+this.value+'px';">
+                        </div>
+                        <div class="bi-field">
+                            <span>ตัวอักษร</span>
+                            <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, null, '${escapeAttr(item.id)}', 'color')" data-color-value="${escapeAttr(item.color || '#0f172a')}"><span class="color-swatch-chip" style="background:${escapeAttr(item.color || '#0f172a')};"></span></button>
+                        </div>
+                        <div class="bi-field">
+                            <span>พื้นหลัง</span>
+                            <button type="button" class="color-swatch-btn bi-color-btn" onclick="openCustomColorPicker(this, null, '${escapeAttr(item.id)}', 'bgColor')" data-color-value="${escapeAttr(item.bgColor || '#ffffff')}"><span class="color-swatch-chip" style="background:${escapeAttr(item.bgColor || '#ffffff')};"></span></button>
+                        </div>
+                        <label class="bi-field" style="cursor:pointer;">
+                            <input type="checkbox" ${item.transparent ? 'checked' : ''} onchange="updateCustomItem('${escapeAttr(item.id)}', 'transparent', this.checked)">
+                            <span>พื้นใส</span>
+                        </label>
+                    `;
+                }
+            } else if (selectedBlockId.startsWith('station-')) {
+                const stId = selectedBlockId.replace('station-', '');
+                const stIdx = state.stations.findIndex(s => s.id === stId);
+                const st = state.stations[stIdx];
+                if (st) {
+                    controlsHtml = `
+                        <div class="bi-field" style="flex:1; min-width:150px;">
+                            <span>ชื่อสถานี</span>
+                            <input type="text" style="width:100%;" value="${escapeAttr(st.name)}" oninput="updateStation(${stIdx}, 'name', this.value); renderStationsEditor();">
+                        </div>
+                        <div class="bi-field">
+                            <span>PM2.5</span>
+                            <input type="number" step="0.1" min="0" style="width:84px;" value="${escapeAttr(st.pm)}" oninput="updateStation(${stIdx}, 'pm', this.value); renderStationsEditor();">
+                        </div>
+                    `;
+                }
+            }
+
+            bar.innerHTML = `
+                <div class="bi-head">
+                    <div class="bi-title">✏️ กำลังแก้ไข: ${escapeHtml(label)}</div>
+                    <div style="display:flex; gap:5px; align-items:center;">
+                        <button type="button" class="btn btn-sm btn-danger-ghost" onclick="hideSelectedBlock()">🗑️ ลบออก</button>
+                        <button type="button" class="btn btn-sm" onclick="selectBlock(null)">✕ ปิด</button>
+                    </div>
+                </div>
+                ${controlsHtml ? `<div class="bi-controls">${controlsHtml}</div>` : ''}
+            `;
+            bar.classList.add('open');
         }
 
         function updateSelectionOverlay() {
             const overlay = document.getElementById('freeformOverlay');
             const mbc = document.getElementById('mobileBlockControls');
+            renderBlockInspector();
+
             if (!selectedBlockId || state.layoutMode !== 'freeform' || appMode === 'quick') {
                 overlay.classList.remove('active');
                 if (mbc) mbc.classList.remove('show');
@@ -4344,6 +4706,12 @@
             const label = el.dataset.blockLabel || selectedBlockId;
             document.getElementById('ffLabel').textContent = label;
             document.getElementById('ffToolbar').classList.toggle('below', box.top < 46);
+
+            const isImg = isImageBlockId(selectedBlockId);
+            const ffReplace = document.getElementById('ffBtnReplaceImg');
+            if (ffReplace) ffReplace.style.display = isImg ? '' : 'none';
+            const mbcReplace = document.getElementById('mbcBtnReplaceImg');
+            if (mbcReplace) mbcReplace.style.display = isImg ? '' : 'none';
 
             if (mbc) {
                 const showMbc = window.innerWidth <= 768;
@@ -4438,7 +4806,17 @@
         let dragState = null;
 
         document.getElementById('report').addEventListener('pointerdown', (e) => {
-            if (state.layoutMode !== 'freeform' || appMode === 'quick') return;
+            if (appMode === 'quick') return;
+            if (state.layoutMode !== 'freeform') {
+                const blockEl = e.target.closest('[data-block-id]');
+                if (blockEl) {
+                    e.stopPropagation();
+                    selectBlock(blockEl.dataset.blockId);
+                } else {
+                    selectBlock(null);
+                }
+                return;
+            }
             if (e.target.closest('.ff-toolbar')) return;
 
             const handle = e.target.closest('.ff-handle');
