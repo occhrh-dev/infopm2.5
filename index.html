@@ -1632,7 +1632,7 @@
             width: 100% !important;
             height: 100% !important;
             max-height: none !important;
-            object-fit: contain;
+            object-fit: fill;
             pointer-events: none;
             display: block;
         }
@@ -4739,13 +4739,41 @@
                     }
                 }
 
+                if (state.layoutMode === 'freeform' && state.freeformLayout?.[targetId] && trimmed.ratio) {
+                    const box = state.freeformLayout[targetId];
+                    box.height = Math.max(28, Math.round(box.width / trimmed.ratio));
+                }
+
                 saveState();
                 renderCustomItemsEditor();
                 renderReport();
-                renderBlockInspector();
+                renderBlockInspector(true);
                 showToast('🖼️ เปลี่ยนรูปภาพเรียบร้อยแล้ว');
             };
             reader.readAsDataURL(file);
+        }
+
+        function getNaturalImageRatio(blockId) {
+            const el = document.querySelector(`#report [data-block-id="${blockId}"] img`);
+            if (el && el.naturalWidth > 0 && el.naturalHeight > 0) {
+                return el.naturalWidth / el.naturalHeight;
+            }
+            return null;
+        }
+
+        function fitSelectedImageRatio() {
+            if (!selectedBlockId || !isImageBlockId(selectedBlockId)) return;
+            const ratio = getNaturalImageRatio(selectedBlockId);
+            if (!ratio) return;
+            if (state.layoutMode !== 'freeform') {
+                setLayoutMode('freeform');
+            }
+            const box = state.freeformLayout?.[selectedBlockId];
+            if (!box) return;
+            box.height = Math.max(28, Math.round(box.width / ratio));
+            applyFreeformStyles();
+            saveState();
+            showToast('📐 ปรับกรอบให้พอดีกับสัดส่วนจริงของรูปแล้ว');
         }
 
         function restoreBuiltinImageDefault(targetId) {
@@ -4878,6 +4906,7 @@
                 const hasDefault = Boolean(BUILTIN_IMAGE_STATE_KEY[selectedBlockId]);
                 controlsHtml = `
                     <button type="button" class="btn btn-sm btn-primary" onclick="triggerReplaceSelectedImage()">🖼️ เปลี่ยนรูปภาพนี้</button>
+                    <button type="button" class="btn btn-sm" onclick="fitSelectedImageRatio()">📐 พอดีสัดส่วนจริง</button>
                     <button type="button" class="btn btn-sm" onclick="document.getElementById('addCustomImageInput').click()">➕ เพิ่มรูปใหม่</button>
                     ${hasDefault ? `<button type="button" class="btn btn-sm" onclick="restoreBuiltinImageDefault('${escapeAttr(selectedBlockId)}')">↺ คืนรูปเดิม</button>` : ''}
                 `;
@@ -5137,7 +5166,7 @@
                     || dragState.id.startsWith('custom-img-');
 
                 if (isCorner && isImageBlock && dragState.orig.height > 0) {
-                    const ratio = dragState.orig.width / dragState.orig.height;
+                    const ratio = getNaturalImageRatio(dragState.id) || (dragState.orig.width / dragState.orig.height);
                     const rawW = dir.includes('e') ? dragState.orig.width + dx : dragState.orig.width - dx;
                     const nextW = Math.max(minW, rawW);
                     const nextH = Math.max(minH, Math.round(nextW / ratio));
